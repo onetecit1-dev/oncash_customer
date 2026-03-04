@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "885321689174",
+    "project_id": "oncash-c09ba",
+    "storage_bucket": "oncash-c09ba.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885321689174:android:58de27edb67d5436cbf3f7",
+        "android_client_info": {
+          "package_name": "com.oncash"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAT0QUtFxjOoABT6V4rf86gmTlnDtUdbz4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
