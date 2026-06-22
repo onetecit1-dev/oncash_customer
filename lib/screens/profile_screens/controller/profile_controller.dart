@@ -18,8 +18,7 @@ class ProfileController extends GetxController {
   final Rx<FaQResponseModel> faqResponseModel = FaQResponseModel().obs;
   final Rx<AddressResponseModel> addressResponseModel =
       AddressResponseModel().obs;
-  final Rx<AddressResponseModel> defaultAddress =
-      AddressResponseModel().obs;
+  final Rx<AddressResponseModel> defaultAddress = AddressResponseModel().obs;
   final RxString supportPhoneNumber = "".obs;
   final RxString supportEmail = "".obs;
 
@@ -40,16 +39,14 @@ class ProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-   if( SessionStorage.isLoggedIn == true) {
+    if (SessionStorage.isLoggedIn == true) {
       fetchProfile();
       getFaQ();
       getCustomerSupport();
       getAddress();
     }
-
-   getAbout();
-   getTermsAndConditions();
-
+    getAbout();
+    getTermsAndConditions();
   }
 
   Future<void> fetchProfile() async {
@@ -71,26 +68,25 @@ class ProfileController extends GetxController {
 
         debugPrint("Profile fetched successfully");
       } else {
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
       }
     } catch (e) {
       debugPrint("Fetch Profile Error: $e");
-      Get.snackbar("Error", "Failed to load profile");
     } finally {
       isLoading.value = false;
     }
   }
 
-
-// Existing detectMimeType (expanded slightly for safety)
+  // Existing detectMimeType (expanded slightly for safety)
   String detectMimeType(Uint8List bytes) {
     if (bytes.length < 4) return 'application/octet-stream';
 
     final headerBytes = bytes.sublist(0, bytes.length < 12 ? bytes.length : 12);
-    final header = headerBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final header = headerBytes
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
 
     // JPEG (covers both .jpg and .jpeg)
     if (header.startsWith('ffd8ff')) {
@@ -132,15 +128,14 @@ class ProfileController extends GetxController {
       final request = http.MultipartRequest('POST', url);
 
       // Headers
-      request.headers.addAll({
-        'Authorization': 'Bearer $token',
-      });
+      request.headers.addAll({'Authorization': 'Bearer $token'});
 
       // RAW JSON BODY
       final jsonBody = {
         "name": name,
         if (email != null && email.isNotEmpty) "email": email,
-        if (otherPhone != null && otherPhone.isNotEmpty) "other_phone": otherPhone,
+        if (otherPhone != null && otherPhone.isNotEmpty)
+          "other_phone": otherPhone,
       };
 
       request.fields['data'] = jsonEncode(jsonBody);
@@ -154,7 +149,8 @@ class ProfileController extends GetxController {
         final fileExtension = getExtensionFromMime(detectedMime);
 
         // Define a proper filename with extension
-        filename = 'profile_image.$fileExtension'; // e.g., profile_image.jpg or profile_image.png
+        filename =
+            'profile_image.$fileExtension'; // e.g., profile_image.jpg or profile_image.png
 
         // Debug prints
         debugPrint("=== IMAGE DETAILS ===");
@@ -206,19 +202,16 @@ class ProfileController extends GetxController {
 
         await fetchProfile();
       } else {
-        if(responseData['message'] == 'Invalid or expired token'){
+        if (responseData['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
         }
       }
     } catch (e) {
       debugPrint("Update profile error: $e");
-      Get.snackbar("Error", "Failed to update profile. Please try again.");
     } finally {
       isLoading.value = false;
     }
   }
-
-
 
   void clearSelectedImage() {
     selectedImage.value = null;
@@ -240,15 +233,16 @@ class ProfileController extends GetxController {
       }
     } catch (e) {
       debugPrint("Get Brand Error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
   }
+
   // For About Us
   RxString aboutUsText = ''.obs;
 
- TermsAndConditionsResponseModel termsAndConditionsResponseModel = TermsAndConditionsResponseModel();
+  TermsAndConditionsResponseModel termsAndConditionsResponseModel =
+      TermsAndConditionsResponseModel();
 
   Future<void> getAbout() async {
     try {
@@ -261,11 +255,13 @@ class ProfileController extends GetxController {
           aboutUsText.value = dataList.join('\n\n');
         }
       } else {
-        Get.snackbar("Error", response?['message'] ?? "Failed to load about us");
+        Get.snackbar(
+          "Error",
+          response?['message'] ?? "Failed to load about us",
+        );
       }
     } catch (e) {
       debugPrint("Get About Error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
@@ -278,18 +274,18 @@ class ProfileController extends GetxController {
 
       if (response != null && response['status'] == "success") {
         final data = response['data'] as Map<String, dynamic>?;
-        termsAndConditionsResponseModel = TermsAndConditionsResponseModel.fromJson(data ?? {});
-
+        termsAndConditionsResponseModel =
+            TermsAndConditionsResponseModel.fromJson(data ?? {});
       } else {
         Get.snackbar("Error", response?['message'] ?? "Failed to load terms");
       }
     } catch (e) {
       debugPrint("Get Terms Error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
   }
+
   Future<void> getCustomerSupport() async {
     try {
       isLoading.value = true;
@@ -312,7 +308,6 @@ class ProfileController extends GetxController {
       }
     } catch (e, stack) {
       debugPrint("Get Customer Support Error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
     } finally {
       isLoading.value = false;
     }
@@ -334,7 +329,7 @@ class ProfileController extends GetxController {
         }
         // Find default address (isDefault == true), fallback to first
         final defaultAddrObj = addresses.firstWhere(
-              (addr) => addr.isDefault == true,
+          (addr) => addr.isDefault == true,
           orElse: () => addresses[0],
         );
 
@@ -345,10 +340,12 @@ class ProfileController extends GetxController {
         // ←←← NEW: Build and store full default address string
         final List<String> addressParts = [
           defaultAddrObj.address ?? '',
-          if (defaultAddrObj.landmark != null && defaultAddrObj.landmark!.trim().isNotEmpty)
+          if (defaultAddrObj.landmark != null &&
+              defaultAddrObj.landmark!.trim().isNotEmpty)
             defaultAddrObj.landmark!.trim(),
           defaultAddrObj.state ?? '',
-          if (defaultAddrObj.pincode != null && defaultAddrObj.pincode!.trim().isNotEmpty)
+          if (defaultAddrObj.pincode != null &&
+              defaultAddrObj.pincode!.trim().isNotEmpty)
             defaultAddrObj.pincode!.trim(),
         ];
 
@@ -363,18 +360,18 @@ class ProfileController extends GetxController {
           data: [defaultAddrObj],
         );
         isLoading.value = false;
-        print("Address from Profile -------------- ${defaultFullAddress.value} ${userName.value} ${phoneNumber.value}");
+        print(
+          "Address from Profile -------------- ${defaultFullAddress.value} ${userName.value} ${phoneNumber.value}",
+        );
       } else {
         isLoading.value = false;
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
       }
     } catch (e, stack) {
       isLoading.value = false;
       debugPrint("getAddress Error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
     } finally {
       isLoading.value = false;
     }
@@ -396,31 +393,31 @@ class ProfileController extends GetxController {
       }
     } catch (e, stack) {
       debugPrint("Get Customer Support Error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
     } finally {
       isLoading.value = false;
     }
   }
 
   Future<void> makeAddressAsDefault(String id) async {
-    final body = {
-      "id": id
-    };
+    final body = {"id": id};
     try {
       isLoading.value = true;
-      final response = await ApiService.postWithToken(ApiUrl.defaultAddress, body,
+      final response = await ApiService.postWithToken(
+        ApiUrl.defaultAddress,
+        body,
       );
       if (response != null && response['success'] == true) {
-        Get.snackbar("Success", response['message'] ?? "Address set as default");
+        Get.snackbar(
+          "Success",
+          response['message'] ?? "Address set as default",
+        );
       } else {
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
       }
     } catch (e, stack) {
       debugPrint("Get Customer Support Error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
     } finally {
       isLoading.value = false;
     }
@@ -455,28 +452,23 @@ class ProfileController extends GetxController {
       final response = await ApiService.postWithToken(
         ApiUrl.changeAddress,
         body,
-
       );
       print("ADDRESS BODY ${body}");
       if (response != null && response['success'] == true) {
         Get.snackbar(
           "Success",
           response['message'] ?? "Address added successfully",
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
         );
-        Get.back();
-        SellGadgetsController.to.resetAll();
-        Get.offAllNamed('/nav_bar');
+        await Future.delayed(const Duration(seconds: 1));
+        Get.close(2);
+        getAddress();
       } else {
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
       }
     } catch (e) {
       debugPrint("Add Address Error: $e");
-      Get.snackbar("Error", "Failed to add address. Please try again.");
     } finally {
       isLoading.value = false;
     }

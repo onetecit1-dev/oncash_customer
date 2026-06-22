@@ -35,25 +35,25 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
       debugPrint("Search error: $e");
     } finally {
       setState(() => isLoading = false);
-      if(query.length> 6){
-        FocusScope.of(context).unfocus();
+      if (query.length > 18) {
+        // FocusScope.of(context).unfocus();
       }
     }
   }
 
-
-   @override
+  @override
   void initState() {
     // TODO: implement initState
     super.initState();
     HomeController.to.searchController.clear();
   }
+
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
 
     return WillPopScope(
-      onWillPop: ()async {
+      onWillPop: () async {
         FocusScope.of(context).unfocus();
         HomeController.to.searchController.clear();
         FocusScope.of(context).unfocus();
@@ -65,12 +65,15 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
         child: Scaffold(
           appBar: CommonAppBar(
             title: "",
-             leadingIcon: IconButton(onPressed: (){
-               Get.back();
-               FocusScope.of(context).unfocus();
-               HomeController.to.searchController.text = "";
-               FocusScope.of(context).unfocus();
-             }, icon: Icon(Icons.chevron_left)),
+            leadingIcon: IconButton(
+              onPressed: () {
+                Get.back();
+                FocusScope.of(context).unfocus();
+                HomeController.to.searchController.text = "";
+                FocusScope.of(context).unfocus();
+              },
+              icon: Icon(Icons.chevron_left),
+            ),
           ),
           body: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
@@ -84,7 +87,7 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
                   controller: HomeController.to.searchController,
                   hintText: "Search your device here...",
                   onChanged: searchApi,
-                  onEditingComplete: (){
+                  onEditingComplete: () {
                     FocusScope.of(context).unfocus();
                   },
                   contentPadding: const EdgeInsets.symmetric(
@@ -135,9 +138,18 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
                                   onTap: () {
                                     FocusScope.of(context).unfocus();
                                     HomeController.to.searchController.clear();
-                                    SellGadgetsController.to.getModelVariant(item.id ?? 0);
-                                    SellGadgetsController.to.getModelVariant(item.id ?? 0);
-                                    SellGadgetsController.to.selectedCategoryId.value = item.catId != null ? int.parse(item.catId!) : 0;
+                                    SellGadgetsController.to.getModelVariant(
+                                      item.id ?? 0,
+                                    );
+                                    SellGadgetsController.to.getModelVariant(
+                                      item.id ?? 0,
+                                    );
+                                    SellGadgetsController
+                                        .to
+                                        .selectedCategoryId
+                                        .value = item.catId != null
+                                        ? int.parse(item.catId!)
+                                        : 0;
                                   },
                                 ),
                               ),

@@ -32,11 +32,6 @@ class StatusCodeHandler {
         );
         break;
       case 500:
-        Get.snackbar(
-          "Error",
-          'Internal Server Error. Try again later.',
-          backgroundColor: AppColors.lightRed,
-        );
         break;
       default:
         print('Unexpected error occurred (code: $code)');

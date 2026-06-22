@@ -2,18 +2,36 @@ import 'package:oncash_customer/screens/history_screens/controller/history_contr
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if( SessionStorage.isLoggedIn == true){
-        HistoryController.to.orderList('order', HistoryTab.pending.name);
-      }
-    });
-    final controller = HistoryController.to;
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
 
+class _HistoryScreenState extends State<HistoryScreen> {
+  final controller = HistoryController.to;
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionStorage.isLoggedIn == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.clearAllData();
+
+        // === Changed to show Pending by default ===
+        controller.isCart.value = false;
+        controller.selectedTab.value = HistoryTab.pending;
+        controller.selectedTabIndex.value = 0;
+
+        // Load Pending orders initially
+        controller.orderList('order', HistoryTab.pending.name);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
 
@@ -31,370 +49,463 @@ class HistoryScreen extends StatelessWidget {
           leadingIcon: const Icon(Icons.chevron_left),
         ),
         body: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0),
-            child: Column(
-              children: [
-                SizedBox(height: screenHeight * 0.02),
-
-                // Header with cart and tabs
-                Row(
-                  children: [
-                    // Cart Icon
-                    Obx(() {
-                      final isCartActive = controller.isCart.value;
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: isCartActive ? AppColors.primaryColor : AppColors.whiteColor,
-                          borderRadius: BorderRadius.circular(8.0),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.5),
-                              spreadRadius: 2,
-                              blurRadius: 5,
-                              offset: const Offset(0, 3),
+          padding: const EdgeInsets.symmetric(horizontal: 12.0),
+          child: Column(
+            children: [
+              SizedBox(height: screenHeight * 0.02),
+              Row(
+                children: [
+                  // Cart Icon
+                  Obx(() {
+                    final isCartActive = controller.isCart.value;
+                    return Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            controller.isCart.value = true;
+                            controller.orderList('cart', '');
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isCartActive
+                                  ? AppColors.primaryColor
+                                  : AppColors.whiteColor,
+                              borderRadius: BorderRadius.circular(8.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.grey.withOpacity(0.5),
+                                  spreadRadius: 2,
+                                  blurRadius: 5,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12.0,
-                            vertical: 12.0,
-                          ),
-                          child: GestureDetector(
-                            onTap: () {
-                              controller.isCart.value = true;
-                              controller.orderList('cart', '');
-                            },
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12.0,
+                              vertical: 12.0,
+                            ),
                             child: Icon(
                               Icons.shopping_cart,
-                              color: isCartActive ? AppColors.whiteColor : AppColors.blackColor,
+                              color: isCartActive
+                                  ? AppColors.whiteColor
+                                  : AppColors.blackColor,
                               size: 24,
                             ),
                           ),
                         ),
-                      );
-                    }),
-
-                    const SizedBox(width: 8),
-                    // Tabs Container
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.whiteColor,
-                          borderRadius: BorderRadius.circular(8.0),
-                          boxShadow: [ /* your shadow */ ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              final tabWidth = constraints.maxWidth / 3;
-
-                              return Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  // Animated sliding indicator
-                                  Obx(() {
-                                    final selectedIndex = controller.selectedTabIndex.value; // Add this RxInt in controller
-                                    // Only show when not in cart mode
-                                    if (controller.isCart.value) return const SizedBox.shrink();
-                                    return AnimatedPositioned(
-                                      duration: const Duration(milliseconds: 420),
-                                      curve: Curves.easeInOutCubicEmphasized,
-                                      left: selectedIndex * tabWidth,
-                                      top: 0,
-                                      bottom: 0,
-                                      width: tabWidth,
-                                      child: Container(
-                                        margin: const EdgeInsets.symmetric(horizontal: 2), // small inset for polish
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primaryColor,
-                                          borderRadius: BorderRadius.circular(6),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: AppColors.primaryColor.withOpacity(0.3),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 3),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }),
-
-                                  // Tab items
-                                  Row(
-                                    children: [
-                                      Expanded(child: _buildTab(title: "Pending", tab: HistoryTab.pending, index: 0)),
-                                      Expanded(child: _buildTab(title: "Completed", tab: HistoryTab.completed, index: 1)),
-                                      Expanded(child: _buildTab(title: "Cancelled", tab: HistoryTab.cancelled, index: 2)),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            },
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 12,
+                              minHeight: 12,
+                            ),
+                            child: Center(
+                              child: Text(
+                                controller.cartCount.toString(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
+                        ),
+                      ],
+                    );
+                  }),
+                  const SizedBox(width: 8),
+
+                  // Tabs
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.whiteColor,
+                        borderRadius: BorderRadius.circular(8.0),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.1),
+                            spreadRadius: 1,
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4.0,
+                          vertical: 4.0,
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final tabWidth = constraints.maxWidth / 3;
+                            return Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Obx(() {
+                                  if (controller.isCart.value) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final selectedIndex =
+                                      controller.selectedTabIndex.value;
+                                  return AnimatedPositioned(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                    left: selectedIndex * tabWidth,
+                                    top: 0,
+                                    bottom: 0,
+                                    width: tabWidth,
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryColor,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildTab(
+                                        title: "Pending",
+                                        tab: HistoryTab.pending,
+                                        index: 0,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _buildTab(
+                                        title: "Completed",
+                                        tab: HistoryTab.completed,
+                                        index: 1,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _buildTab(
+                                        title: "Cancelled",
+                                        tab: HistoryTab.cancelled,
+                                        index: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: screenHeight * 0.02),
-                // Content Area
-                Expanded(
-                  child: Obx(() {
-                    if (controller.isLoading.value) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const CommonLoader(),
-                            SizedBox(height: screenHeight * 0.02),
-                            CommonText(
-                              "Loading orders...",
-                              fontSize: 16,
-                              color: AppColors.textGrey,
-                            ),
-                          ],
-                        ),
-                      );
-                    }
+                  ),
+                ],
+              ),
+              SizedBox(height: screenHeight * 0.02),
 
-                    final orders = controller.orderResponseModel.value.data ?? [];
+              Expanded(
+                child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CommonLoader(),
+                          SizedBox(height: 16),
+                          Text("Loading orders..."),
+                        ],
+                      ),
+                    );
+                  }
 
-                    if (orders.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.inbox_outlined,
-                              size: 80,
-                              color: AppColors.textGrey.withOpacity(0.5),
-                            ),
-                            SizedBox(height: screenHeight * 0.02),
-                            CommonText(
-                              controller.isCart.value
-                                  ? "No Items in Cart"
-                                  : "No Orders Found",
-                              fontSize: 18,
-                              color: AppColors.textGrey,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            SizedBox(height: screenHeight * 0.01),
-                            CommonText(
-                              controller.isCart.value
-                                  ? "Add items to cart to see them here"
-                                  : "Your orders will appear here",
-                              fontSize: 14,
-                              color: AppColors.textGrey.withOpacity(0.7),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    return RefreshIndicator(
-                      onRefresh: () async {
-                        if (controller.isCart.value) {
-                          controller.orderList('cart', '');
-                        } else {
-                          controller.orderList('order', controller.selectedTab.value.name);
-                        }
-                      },
-                      child: ListView.separated(
-                        padding: EdgeInsets.only(bottom: screenHeight * 0.02),
-                        itemCount: orders.length,
-                        separatorBuilder: (context, index) => SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final datum = orders[index];
-                          final deviceName = "${datum.title ?? ''} ${datum.capacity ?? ''}".trim();
-                          final displayName = deviceName.isEmpty ? "Unknown Device" : deviceName;
-                          final isCart = controller.isCart.value;
-                          return Container(
-                            decoration: BoxDecoration(
-                              color:         const Color(0xFF13A239),
-                              borderRadius: BorderRadius.circular(16.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  offset: const Offset(0, 4),
-                                  blurRadius: 12,
-                                  spreadRadius: 0,
-                                  color: Colors.black.withOpacity(0.1),
+                  final orders = controller.orderResponseModel.value.data ?? [];
+
+                  if (orders.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 80,
+                            color: AppColors.textGrey.withOpacity(0.5),
+                          ),
+                          const SizedBox(height: 20),
+                          CommonText(
+                            controller.isCart.value
+                                ? "No Items in Cart"
+                                : "No Orders Found",
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textGrey,
+                          ),
+                          const SizedBox(height: 8),
+                          CommonText(
+                            controller.isCart.value
+                                ? "Add items to cart to see them here"
+                                : "Your orders will appear here",
+                            fontSize: 14,
+                            color: AppColors.textGrey.withOpacity(0.7),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      if (controller.isCart.value) {
+                        controller.orderList('cart', '');
+                      } else {
+                        controller.orderList(
+                          'order',
+                          controller.selectedTab.value.name,
+                        );
+                      }
+                    },
+                    child: ListView.separated(
+                      padding: EdgeInsets.only(bottom: screenHeight * 0.02),
+                      itemCount: orders.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final datum = orders[index];
+                        final deviceName =
+                            "${datum.title ?? ''} ${datum.capacity ?? ''}"
+                                .trim();
+                        final displayName = deviceName.isEmpty
+                            ? "Unknown Device"
+                            : deviceName;
+                        final isCart = controller.isCart.value;
+
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF13A239),
+                            borderRadius: BorderRadius.circular(16.0),
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.whiteColor,
+                                  borderRadius: BorderRadius.circular(16.0),
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.whiteColor,
-                                    borderRadius: BorderRadius.circular(16.0),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12.0),
-                                    child: Row(
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(12),
-                                          child: CustomNetworkImage(
-                                            imageUrl: datum.modelImg ??
-                                                'https://www.oncash.in/media/customer-app/category/phone.png',
-                                            height: 100,
-                                            width: 100,
-                                            fit: BoxFit.contain,
-                                            placeholder: Icon(
-                                              Icons.devices,
-                                              size: 40,
-                                              color: AppColors.lightGreyColor,
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(width: screenWidth * 0.02),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              CommonText(
-                                                displayName,
-                                                fontSize: screenWidth * 0.039,
-                                                color: AppColors.blackColor,
-                                                softWrap: true,
-                                                fontWeight: FontWeight.w500,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              SizedBox(height: 4),
-                                              Container(
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.whiteColor,
-                                                  borderRadius: BorderRadius.circular(20.0),
-                                                ),
-                                                child: CommonText(
-                                                "ID ${datum.orderId}" ?? '',
-                                                  fontSize: screenWidth * 0.036,
-                                                  color: AppColors.primaryColor,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                              SizedBox(height: 4),
-                                              CommonText(
-                                                "₹${datum.price ?? '0'}",
-                                                fontSize: 18,
-                                                color: AppColors.primaryColor,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                              if( HistoryController.to.selectedTab.value == HistoryTab.cancelled )
-                                                Align(
-                                                  alignment: Alignment.centerRight,
-                                                  child: CommonText(
-                                                    "Cancelled",
-                                                    fontSize: screenWidth * 0.029,
-                                                    color: AppColors.red,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                )
-                                            ],
-                                          ),
-                                        ),
-
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                // Action Buttons
-                               HistoryController.to.selectedTab.value == HistoryTab.cancelled ? SizedBox.shrink():
-
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12.0,),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12.0),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                     children: [
-                                      if (!isCart) ...[
-                                        Expanded(
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () { print("Re-evaluate tapped");
-                                            SellGadgetsController.to.getModelVariant(
-                                              datum.itemName?.modelId ?? 0,
-                                            ); },
-                                            child: Container(
-                                              padding: const EdgeInsets.all(12), // generous touch target
-                                              alignment: Alignment.center,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Image.asset('asset/images/restart.png', height: 20, color: AppColors.whiteColor),
-                                                  const SizedBox(width: 8),
-                                                  CommonText("Re-evaluate", fontSize: 14, color: AppColors.whiteColor, fontWeight: FontWeight.w500),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: CustomNetworkImage(
+                                          imageUrl:
+                                              datum.modelImg ??
+                                              'https://www.oncash.in/media/customer-app/category/phone.png',
+                                          height: 100,
+                                          width: 100,
+                                          fit: BoxFit.contain,
                                         ),
-                                        Container(width: 1, height: 24, color: AppColors.whiteColor.withOpacity(0.3)),
-                                      ],
-
-                                      if (!isCart)
-                                        Expanded(
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () {  controller.orderDetail(datum.orderId ?? '');},
-                                            child: Container(
-                                              padding: const EdgeInsets.all(16),
-                                              alignment: Alignment.center,
-                                              child: CommonText(
-                                                "View Details",
-                                                fontSize: screenWidth * 0.035,
-                                                color: AppColors.whiteColor,
-                                                fontWeight: FontWeight.w600,
-                                              ),
+                                      ),
+                                      SizedBox(width: screenWidth * 0.02),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            CommonText(
+                                              displayName,
+                                              fontSize: screenWidth * 0.039,
+                                              fontWeight: FontWeight.w500,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                          ),
-                                        ),
-
-                                      if (isCart)
-                                        Expanded(
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () {
-                                              SellGadgetsController.to.deviceName.value =
-                                                  datum.title ?? '';
-                                              SellGadgetsController.to.deviceUrl.value =
-                                                  datum.modelImg ?? '';
-                                              SellGadgetsController.to.finalPrice.value =
-                                                  datum.price ?? "";
-                                              Get.toNamed('/complete_order');
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.all(12),
-                                              alignment: Alignment.center,
-                                              child: CommonText(
-                                                "Checkout",
-                                                fontSize: screenWidth * 0.035,
-                                                color: AppColors.whiteColor,
-                                                fontWeight: FontWeight.w600,
-                                              ),
+                                            const SizedBox(height: 6),
+                                            CommonText(
+                                              "ID ${datum.orderId ?? ''}",
+                                              fontSize: screenWidth * 0.036,
+                                              color: AppColors.primaryColor,
+                                              fontWeight: FontWeight.w700,
                                             ),
-                                          ),
+                                            const SizedBox(height: 6),
+                                            CommonText(
+                                              "₹${datum.price ?? '0'}",
+                                              fontSize: 18,
+                                              color: AppColors.primaryColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                            if (controller.selectedTab.value ==
+                                                HistoryTab.cancelled)
+                                              Align(
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                child: CommonText(
+                                                  "Cancelled",
+                                                  color: AppColors.red,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                          ],
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          )
-        ),
+                              ),
+                              if (controller.selectedTab.value !=
+                                  HistoryTab.cancelled)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12.0,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
+                                    children: [
+                                      if (!isCart &&
+                                          controller.selectedTab.value !=
+                                              HistoryTab.completed) ...[
+                                        Expanded(
+                                          child: _actionButton(
+                                            text: "Re-evaluate",
+                                            icon: 'asset/images/restart.png',
+                                            onTap: () {
+                                              SellGadgetsController
+                                                      .to
+                                                      .patrialOrderId
+                                                      .value =
+                                                  int.tryParse(
+                                                    datum.partialOrderId
+                                                        .toString(),
+                                                  ) ??
+                                                  0;
+                                              HistoryController
+                                                      .to
+                                                      .isOrderExist
+                                                      .value =
+                                                  datum.isExist == "yes"
+                                                  ? true
+                                                  : false;
 
+                                              SellGadgetsController.to
+                                                  .getModelVariant(
+                                                    datum.itemName?.modelId ??
+                                                        0,
+                                                  );
+                                            },
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 1,
+                                          height: 35,
+                                          color: Colors.white.withOpacity(0.3),
+                                        ),
+                                      ],
+                                      Expanded(
+                                        child: _actionButton(
+                                          text: isCart
+                                              ? "Checkout"
+                                              : "View Details",
+                                          onTap: () {
+                                            if (isCart) {
+                                              SellGadgetsController
+                                                      .to
+                                                      .deviceName
+                                                      .value =
+                                                  datum.title ?? '';
+                                              SellGadgetsController
+                                                      .to
+                                                      .deviceUrl
+                                                      .value =
+                                                  datum.modelImg ?? '';
+                                              SellGadgetsController
+                                                      .to
+                                                      .finalPrice
+                                                      .value =
+                                                  datum.price ?? "";
+                                              SellGadgetsController
+                                                      .to
+                                                      .selectedModelId
+                                                      .value =
+                                                  int.tryParse(
+                                                    datum.itemName?.modelId
+                                                            .toString() ??
+                                                        '0',
+                                                  ) ??
+                                                  0;
+                                              SellGadgetsController
+                                                      .to
+                                                      .patrialOrderId
+                                                      .value =
+                                                  int.tryParse(
+                                                    datum.partialOrderId
+                                                        .toString(),
+                                                  ) ??
+                                                  0;
+                                              SellGadgetsController
+                                                  .to
+                                                  .orderId
+                                                  .value = datum.orderId
+                                                  .toString();
+                                              Get.toNamed('/complete_order');
+                                            } else {
+                                              controller.orderDetail(
+                                                datum.orderId ?? '',
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required String text,
+    String? icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Image.asset(icon, height: 20, color: AppColors.whiteColor),
+              const SizedBox(width: 8),
+            ],
+            CommonText(
+              text,
+              fontSize: MediaQuery.of(context).size.width * 0.035,
+              color: AppColors.whiteColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -403,8 +514,6 @@ class HistoryScreen extends StatelessWidget {
     required HistoryTab tab,
     required int index,
   }) {
-    final controller = HistoryController.to;
-
     return InkWell(
       borderRadius: BorderRadius.circular(8.0),
       onTap: () {
@@ -413,17 +522,12 @@ class HistoryScreen extends StatelessWidget {
         controller.selectedTabIndex.value = index;
         controller.orderList('order', tab.name);
       },
-      child: Obx(() {  // ← wrap here so it rebuilds when selectedTab changes
-        final isSelected = controller.selectedTab.value == tab && !controller.isCart.value;
-
+      child: Obx(() {
+        final isSelected =
+            controller.selectedTab.value == tab && !controller.isCart.value;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 280),
-          curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(vertical: 10.0),
-          decoration: BoxDecoration(
-            color: Colors.transparent, // no background here – indicator handles it
-            borderRadius: BorderRadius.circular(8.0),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 12.0),
           child: Center(
             child: Text(
               title,

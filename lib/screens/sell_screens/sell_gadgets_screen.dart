@@ -1,8 +1,8 @@
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 class SellGadgetsScreen extends StatelessWidget {
-  final bool fromCategory;
 
+  final bool fromCategory;
   const SellGadgetsScreen({super.key,  this.fromCategory = false});
 
   @override
@@ -21,7 +21,8 @@ class SellGadgetsScreen extends StatelessWidget {
               BottomNavController.to.changeIndex(0);
             } else {
               print("2 ------- ");
-              Get.back();// ✅ normal back
+              SellGadgetsController.to.resetAll();
+              BottomNavController.to.changeIndex(0);// ✅ normal back
             }
           }
         },
@@ -241,6 +242,7 @@ Widget? _bottomNavBar() {
     padding: const EdgeInsets.symmetric(vertical: 12.0,horizontal: 10.0),
     child: CommonSearchTextField(
       isGradient: true,
+      enableNavigation: true,
       controller: HomeController.to.searchController,
       hintText: "Search your device here...",
       contentPadding: const EdgeInsets.symmetric(

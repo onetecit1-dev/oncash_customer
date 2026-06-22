@@ -1,5 +1,3 @@
-
-
 import '../../utils/common_import.dart';
 
 class NotificationScreen extends StatelessWidget {

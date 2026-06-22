@@ -7,6 +7,9 @@ import 'package:oncash_customer/screens/profile_screens/controller/profile_contr
 import 'package:oncash_customer/utils/colors.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:oncash_customer/utils/common_import.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class ManageAddress extends StatelessWidget {
   const ManageAddress({super.key});
@@ -32,7 +35,7 @@ class ManageAddress extends StatelessWidget {
             ElevatedButton(
               onPressed: () {
                 Get.to(
-                  () => AddAddressScreen(
+                      () => AddAddressScreen(
                     name: controller.userName.value,
                     phoneNumber: controller.phoneNumber.value,
                   ),
@@ -43,7 +46,7 @@ class ManageAddress extends StatelessWidget {
                 minimumSize: const Size(double.infinity, 56),
                 shape: const StadiumBorder(),
               ),
-              child: Text(
+              child: const Text(
                 '+ ADD ADDRESS',
                 style: TextStyle(
                   fontSize: 18,
@@ -55,11 +58,10 @@ class ManageAddress extends StatelessWidget {
             const SizedBox(height: 20),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value == true) {
+                if (controller.isLoading.value) {
                   return const Center(child: CommonLoader());
                 }
-                if (controller.addressResponseModel.value.data?.isEmpty ??
-                    true) {
+                if (controller.addressResponseModel.value.data?.isEmpty ?? true) {
                   return const Center(
                     child: Text(
                       'No addresses added yet',
@@ -70,8 +72,7 @@ class ManageAddress extends StatelessWidget {
                 return ListView.builder(
                   itemCount: controller.addressResponseModel.value.data?.length,
                   itemBuilder: (context, index) {
-                    final data =
-                        controller.addressResponseModel.value.data?[index];
+                    final data = controller.addressResponseModel.value.data?[index];
                     return GestureDetector(
                       onTap: () {
                         controller.selectedAddressIndex.value = index;
@@ -85,8 +86,7 @@ class ManageAddress extends StatelessWidget {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color:
-                                    controller.selectedAddressIndex.value == index
+                                color: controller.selectedAddressIndex.value == index
                                     ? AppColors.primaryColor
                                     : Colors.grey.shade200,
                               ),
@@ -109,47 +109,32 @@ class ManageAddress extends StatelessWidget {
                                     children: [
                                       CommonText(
                                         data?.name ?? '',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 14,
-                                        ),
+                                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
                                       ),
                                       const SizedBox(height: 4),
                                       CommonText(
                                         data?.addressType ?? '',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w400,
-                                          fontSize: 13,
-                                        ),
+                                        style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 13),
                                       ),
                                       const SizedBox(height: 4),
                                       CommonText(
                                         data?.address ?? '',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w400,
-                                          fontSize: 13,
-                                        ),
+                                        style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 13),
                                       ),
                                       const SizedBox(height: 4),
                                       CommonText(
-                                        "+91 ${data?.mobileNo}" ?? '',
+                                        "+91 ${data?.mobileNo ?? ''}",
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w500,
                                           fontSize: 14,
                                           color: AppColors.primaryColor,
                                         ),
                                       ),
-                                      data?.alternateMobNo == ""
-                                          ? SizedBox.shrink()
-                                          : CommonText(
-                                              "+91 ${data?.alternateMobNo}" ?? '',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w500,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                      const SizedBox(height: 4),
-
+                                      if (data?.alternateMobNo != null && data!.alternateMobNo!.isNotEmpty)
+                                        CommonText(
+                                          "+91 ${data.alternateMobNo}",
+                                          style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -159,12 +144,10 @@ class ManageAddress extends StatelessWidget {
                           Positioned(
                             top: 10,
                             right: 10,
-                            child:
-                            SizedBox(
+                            child: SizedBox(
                               height: 30,
                               width: 60,
                               child: OutlinedButton.icon(
-
                                 onPressed: () {
                                   Get.to(
                                         () => AddAddressScreen(
@@ -179,42 +162,23 @@ class ManageAddress extends StatelessWidget {
                                     ),
                                   );
                                 },
-                                icon: Icon(
-                                  Icons.edit_outlined,           // slightly softer icon look
-                                  size: 14,
-                                  color: AppColors.whiteColor,
-                                ),
-                                label: Text(
+                                icon: const Icon(Icons.edit_outlined, size: 14, color: AppColors.whiteColor),
+                                label: const Text(
                                   "Edit",
-                                  style: TextStyle(
-                                    fontSize: 12,                  // smaller & cleaner text
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.whiteColor,
-                                  ),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.whiteColor),
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  // ── Main styling ────────────────────────────────
                                   foregroundColor: AppColors.primaryColor,
-                                  side: BorderSide(
-                                    color: AppColors.primaryColor,
-                                    width: 1.4,                    // slightly bolder border
-                                  ),
-                                  backgroundColor: AppColors.primaryColor, // very light tint
+                                  side: const BorderSide(color: AppColors.primaryColor, width: 1.4),
+                                  backgroundColor: AppColors.primaryColor,
                                   padding: EdgeInsets.zero,
-                                  // smaller height
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10), // your requested radius
-                                  ),
-
-                                  // ── Visual feedback ─────────────────────────────
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   elevation: 0,
                                   shadowColor: Colors.transparent,
-                                  iconAlignment: IconAlignment.end
                                 ),
-
                               ),
                             ),
-                          )
+                          ),
                         ],
                       ),
                     );
@@ -229,6 +193,8 @@ class ManageAddress extends StatelessWidget {
   }
 }
 
+// ==================== ADD ADDRESS SCREEN ====================
+
 class AddAddressScreen extends StatefulWidget {
   final String name;
   final String phoneNumber;
@@ -238,6 +204,7 @@ class AddAddressScreen extends StatefulWidget {
   final String? landmark;
   final String? alternateMobileNo;
   final String? addressType;
+
   const AddAddressScreen({
     super.key,
     required this.name,
@@ -257,7 +224,6 @@ class AddAddressScreen extends StatefulWidget {
 class _AddAddressScreenState extends State<AddAddressScreen> {
   final profileController = ProfileController.to;
 
-  // Controllers
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
   final alternatePhoneController = TextEditingController();
@@ -270,7 +236,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   final addressTypes = ['HOME', 'WORK', 'OTHERS'];
 
   bool isFetchingLocation = false;
-  bool isLoading = false;
+  bool localLoading = false;
 
   // Error flags
   bool nameError = false;
@@ -280,22 +246,35 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   bool stateError = false;
   bool typeError = false;
 
+  final List<String> indianStates = [
+    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
+    'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh',
+    'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
+    'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+    'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh',
+    'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh',
+    'Lakshadweep', 'Puducherry',
+  ];
+
   @override
   void initState() {
-    // TODO: implement initState
-    nameController.text = widget.name;
-    phoneController.text = widget.phoneNumber;
+    final nameFromLocalStorage = SessionStorage.name;
+    final phoneNoFromLocalStorage = SessionStorage.phone;
+    if (nameFromLocalStorage != null && phoneNoFromLocalStorage != null) {
+      nameController.text = nameFromLocalStorage;
+      phoneController.text = phoneNoFromLocalStorage;
+    }
     alternatePhoneController.text = widget.alternateMobileNo ?? '';
     landmarkController.text = widget.landmark ?? '';
     addressController.text = widget.address ?? '';
     stateController.text = widget.state ?? '';
     pincodeController.text = widget.pincode ?? '';
+
     final incomingType = widget.addressType?.trim().toUpperCase() ?? '';
     if (addressTypes.contains(incomingType)) {
       selectedAddressType = incomingType;
-    } else {
-      selectedAddressType = null;
     }
+
     super.initState();
   }
 
@@ -326,18 +305,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     }
 
     try {
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-      );
-
-      List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
+      Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.medium);
+      List<Placemark> placemarks = await placemarkFromCoordinates(position.latitude, position.longitude);
 
       if (placemarks.isNotEmpty) {
         final place = placemarks.first;
-
         setState(() {
           addressController.text = [
             place.street,
@@ -352,32 +324,44 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         });
       }
     } catch (e) {
-      Get.snackbar("Error", "Failed to get location: $e");
+      Get.snackbar("Error", "Failed to fetch location");
     }
 
     setState(() => isFetchingLocation = false);
   }
 
+  Future<bool> _validatePincode(String pincode) async {
+    setState(() => localLoading = true);
+    try {
+      final response = await http.get(Uri.parse('https://www.oncash.in/ajax/filter_location.php'));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['status'] == true && data['records'] != null) {
+          final records = data['records'] as List;
+          final exists = records.any((record) => record['pincode']?.toString().trim() == pincode.trim());
+          return exists;
+        }
+      }
+      return false;
+    } catch (e) {
+      return false;
+    } finally {
+      setState(() => localLoading = false);
+    }
+  }
+
   bool _validateForm() {
     setState(() {
       nameError = nameController.text.trim().isEmpty;
-      phoneError =
-          phoneController.text.trim().isEmpty ||
-          phoneController.text.trim().length < 10;
+      phoneError = phoneController.text.trim().isEmpty || phoneController.text.trim().length < 10;
       addressError = addressController.text.trim().isEmpty;
-      pincodeError =
-          pincodeController.text.trim().isEmpty ||
-          pincodeController.text.trim().length != 6;
+      pincodeError = pincodeController.text.trim().isEmpty || pincodeController.text.trim().length != 6;
       stateError = stateController.text.trim().isEmpty;
       typeError = selectedAddressType == null;
     });
 
-    return !(nameError ||
-        phoneError ||
-        addressError ||
-        pincodeError ||
-        stateError ||
-        typeError);
+    return !(nameError || phoneError || addressError || pincodeError || stateError || typeError);
   }
 
   Future<void> _saveAddress() async {
@@ -386,24 +370,29 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       return;
     }
 
-    setState(() => isLoading = true);
+    final pincode = pincodeController.text.trim();
+    final isValidPincode = await _validatePincode(pincode);
+
+    if (!isValidPincode) {
+      setState(() => pincodeError = true);
+      // Snackbar removed as requested
+      return;
+    }
+
+    setState(() => localLoading = true);
 
     await profileController.addNewAddress(
       name: nameController.text.trim(),
       mobileNo: phoneController.text.trim(),
-      alternateMobNo: alternatePhoneController.text.trim().isEmpty
-          ? null
-          : alternatePhoneController.text.trim(),
-      landmark: landmarkController.text.trim().isEmpty
-          ? null
-          : landmarkController.text.trim(),
+      alternateMobNo: alternatePhoneController.text.trim().isEmpty ? null : alternatePhoneController.text.trim(),
+      landmark: landmarkController.text.trim().isEmpty ? null : landmarkController.text.trim(),
       addressType: selectedAddressType!,
       state: stateController.text.trim(),
-      pincode: pincodeController.text.trim(),
+      pincode: pincode,
       address: addressController.text.trim(),
     );
 
-    setState(() => isLoading = false);
+    setState(() => localLoading = false);
   }
 
   @override
@@ -414,155 +403,159 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         centerTitle: true,
         leadingIcon: const Icon(Icons.chevron_left),
       ),
-      body: Obx(
-        () => profileController.isLoading.value || isLoading
-            ? const Center(child: CommonLoader())
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildField(controller: nameController, label: "Full Name", required: false, error: false),
+                const SizedBox(height: 16),
+
+                _buildField(
+                  controller: phoneController,
+                  label: "Mobile Number",
+                  keyboard: TextInputType.phone,
+                  required: true,
+                  error: phoneError,
+                  maxLength: 10,
+                ),
+                const SizedBox(height: 16),
+
+                _buildField(
+                  controller: alternatePhoneController,
+                  label: "Alternate Mobile (optional)",
+                  keyboard: TextInputType.phone,
+                  maxLength: 10,
+                ),
+                const SizedBox(height: 16),
+
+                _buildField(controller: landmarkController, label: "Landmark (optional)"),
+                const SizedBox(height: 16),
+
+                DropdownButtonFormField<String>(
+                  value: selectedAddressType,
+                  hint: const Text("Select Address Type"),
+                  items: addressTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))).toList(),
+                  onChanged: (value) => setState(() => selectedAddressType = value),
+                  decoration: InputDecoration(
+                    label: const Text.rich(
+                      TextSpan(
+                        text: "Address Type",
+                        children: [TextSpan(text: " *", style: TextStyle(color: Colors.red))],
+                      ),
+                    ),
+                    errorText: typeError ? "Required" : null,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                _buildField(
+                  controller: addressController,
+                  label: "Full Address",
+                  maxLines: 3,
+                  required: true,
+                  error: addressError,
+                ),
+                const SizedBox(height: 16),
+
+                Row(
                   children: [
-                    _buildField(
-                      controller: nameController,
-                      label: "Full Name",
-                      required: false,
-                      error: false,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildField(
-                      controller: phoneController,
-                      label: "Mobile Number",
-                      keyboard: TextInputType.phone,
-                      required: true,
-                      error: phoneError,
-                      maxLength: 10,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildField(
-                      controller: alternatePhoneController,
-                      label: "Alternate Mobile (optional)",
-                      keyboard: TextInputType.phone,
-                      maxLength: 10,
-                    ),
-                    const SizedBox(height: 16),
-
-                    _buildField(
-                      controller: landmarkController,
-                      label: "Landmark (optional)",
-                    ),
-                    const SizedBox(height: 16),
-
-                    DropdownButtonFormField<String>(
-                      value: selectedAddressType,
-                      hint: const Text("Select Address Type"),
-                      items: addressTypes
-                          .map(
-                            (type) => DropdownMenuItem(
-                              value: type,
-                              child: Text(type),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        setState(() => selectedAddressType = value);
-                      },
-                      decoration: InputDecoration(
-                        label: const Text.rich(
-                          TextSpan(
-                            text: "Address Type",
-                            children: [
-                              TextSpan(
-                                text: " *",
-                                style: TextStyle(color: Colors.red),
+                    Expanded(
+                      child: Autocomplete<String>(
+                        initialValue: TextEditingValue(text: stateController.text),
+                        optionsBuilder: (TextEditingValue textEditingValue) {
+                          if (textEditingValue.text.isEmpty) return const Iterable<String>.empty();
+                          final query = textEditingValue.text.toLowerCase().trim();
+                          return indianStates
+                              .where((state) => state.toLowerCase().contains(query))
+                              .toList()
+                            ..sort((a, b) {
+                              final aLower = a.toLowerCase();
+                              final bLower = b.toLowerCase();
+                              final aStarts = aLower.startsWith(query);
+                              final bStarts = bLower.startsWith(query);
+                              if (aStarts && !bStarts) return -1;
+                              if (!aStarts && bStarts) return 1;
+                              return a.compareTo(b);
+                            });
+                        },
+                        onSelected: (String selection) {
+                          stateController.text = selection;
+                          setState(() {});
+                        },
+                        fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+                          textEditingController.text = stateController.text;
+                          return TextField(
+                            controller: textEditingController,
+                            focusNode: focusNode,
+                            decoration: InputDecoration(
+                              label: const Text.rich(
+                                TextSpan(
+                                  text: "State",
+                                  children: [TextSpan(text: " *", style: TextStyle(color: Colors.red))],
+                                ),
                               ),
-                            ],
-                          ),
-                        ),
-                        errorText: typeError ? "Required" : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                              errorText: stateError ? "Required" : null,
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              suffixIcon: const Icon(Icons.arrow_drop_down),
+                            ),
+                            onChanged: (value) => stateController.text = value,
+                          );
+                        },
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    _buildField(
-                      controller: addressController,
-                      label: "Full Address",
-                      maxLines: 3,
-                      required: true,
-                      error: addressError,
-                    ),
-                    const SizedBox(height: 16),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildField(
-                            controller: stateController,
-                            label: "State",
-                            required: true,
-                            error: stateError,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildField(
-                            controller: pincodeController,
-                            label: "Pincode",
-                            keyboard: TextInputType.number,
-                            required: true,
-                            error: pincodeError,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton.icon(
-                        onPressed: isFetchingLocation
-                            ? null
-                            : fetchCurrentLocation,
-                        icon: const Icon(Icons.my_location),
-                        label: Text(
-                          isFetchingLocation
-                              ? "Fetching..."
-                              : "Use Current Location",
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: _saveAddress,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green[700],
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text(
-                          "SAVE ADDRESS",
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: AppColors.whiteColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildField(
+                        controller: pincodeController,
+                        label: "Pincode",
+                        keyboard: TextInputType.number,
+                        required: false,           // ← Removed required *
+                        error: pincodeError,
                       ),
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    onPressed: isFetchingLocation ? null : fetchCurrentLocation,
+                    icon: const Icon(Icons.my_location),
+                    label: Text(isFetchingLocation ? "Fetching..." : "Use Current Location"),
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryColor),
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: localLoading ? null : _saveAddress,
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700], shape: const StadiumBorder()),
+                    child: localLoading
+                        ? const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                    )
+                        : const Text(
+                      "SAVE ADDRESS",
+                      style: TextStyle(fontSize: 16, color: AppColors.whiteColor, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (localLoading) Container(color: Colors.black.withOpacity(0.3), child: const Center(child: CommonLoader())),
+        ],
       ),
     );
   }
@@ -587,16 +580,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             text: label,
             style: const TextStyle(color: Colors.black87),
             children: required
-                ? const [
-                    TextSpan(
-                      text: " *",
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ]
+                ? const [TextSpan(text: " *", style: TextStyle(color: Colors.red))]
                 : null,
           ),
         ),
-        errorText: error ? "Required field" : null,
+        errorText: error
+            ? (label == "Pincode" ? "Service not available " : "Required field")
+            : null,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         counterText: "",
       ),

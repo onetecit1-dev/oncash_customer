@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
 import 'package:oncash_customer/components/common_button.dart';
 import 'package:oncash_customer/components/common_text.dart';
 import 'package:oncash_customer/screens/home_screens/controllers/home_controller.dart';
 import 'package:oncash_customer/utils/colors.dart';
+import 'package:oncash_customer/utils/common_import.dart';
+import 'package:otp_autofill/otp_autofill.dart';
 
 class LoginOtpBottomSheet extends StatefulWidget {
   final VoidCallback onLoginSuccess;
@@ -32,16 +35,58 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
   bool _isLoading = false;
   String _phoneNumber = '';
 
-  // ── New variables for resend countdown ──
   Timer? _resendTimer;
-  int _resendCountdown = 0; // 0 = can resend
+  int _resendCountdown = 0;
+
+  // OTP AutoFill
+  late OTPInteractor _otpInteractor;
+  OTPTextEditController? _otpTextController;
 
   @override
   void initState() {
     super.initState();
+    _initOtpAutoFill();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _phoneFocusNode.requestFocus();
     });
+  }
+
+  //────────────────────────────────────────────
+  // OTP AUTO FILL SETUP
+  //────────────────────────────────────────────
+  Future<void> _initOtpAutoFill() async {
+    if (!Platform.isAndroid) return;
+
+    try {
+      _otpInteractor = OTPInteractor();
+
+      final signature = await _otpInteractor.getAppSignature();
+      debugPrint("🔑 App Signature: $signature");
+
+      _otpTextController = OTPTextEditController(
+        codeLength: 4,
+        otpInteractor: _otpInteractor,
+        onCodeReceive: (code) {
+          if (_isOtpSent && code.isNotEmpty && mounted) {
+            setState(() {
+              _otpController.text = code;
+            });
+
+            // Auto verify after OTP is received
+            if (code.length == 4) {
+              Future.delayed(const Duration(milliseconds: 500), () {
+                if (mounted) _verifyOtp();
+              });
+            }
+          }
+        },
+      )..startListenUserConsent((message) {
+        // Extract 4 digit OTP from SMS
+        return RegExp(r'(\d{4})').stringMatch(message ?? '') ?? '';
+      });
+    } catch (e) {
+      debugPrint("❌ OTP Autofill Init Error: $e");
+    }
   }
 
   void _startResendCountdown() {
@@ -50,19 +95,17 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_resendCountdown <= 1) {
         timer.cancel();
-        setState(() => _resendCountdown = 0);
+        if (mounted) setState(() => _resendCountdown = 0);
       } else {
-        setState(() => _resendCountdown--);
+        if (mounted) setState(() => _resendCountdown--);
       }
     });
   }
 
   void _sendOtp() async {
-    // Prevent sending if already loading or countdown active
     if (_isLoading || _resendCountdown > 0) return;
 
     String phone = _phoneController.text.trim();
-
     if (phone.length != 10 || !RegExp(r'^[0-9]+$').hasMatch(phone)) {
       Get.snackbar("Error", "Please enter a valid 10-digit phone number");
       return;
@@ -79,23 +122,17 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
         _phoneNumber = phone;
       });
 
-      // Start 30s countdown for resend
       _startResendCountdown();
 
-      Future.delayed(const Duration(milliseconds: 300), () {
-        _phoneFocusNode.unfocus();
-        _otpFocusNode.requestFocus();
-      });
+      _phoneFocusNode.unfocus();
+      _otpFocusNode.requestFocus();
     } catch (e) {
       setState(() => _isLoading = false);
-      Get.snackbar("Error", "Failed to send OTP. Please try again.");
-      debugPrint("Send OTP Error: $e");
     }
   }
 
   void _verifyOtp() async {
     String otp = _otpController.text.trim();
-
     if (otp.length != 4) {
       Get.snackbar("Error", "Please enter the 4-digit OTP");
       return;
@@ -104,7 +141,9 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
     setState(() => _isLoading = true);
 
     try {
-      await HomeController.to.verifyOtp(_phoneNumber, otp);
+      final response = await HomeController.to.verifyOtp(_phoneNumber, otp);
+
+
 
       setState(() => _isLoading = false);
 
@@ -113,14 +152,14 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
       widget.onLoginSuccess();
     } catch (e) {
       setState(() => _isLoading = false);
-      Get.snackbar("Error", "Invalid OTP. Please try again.");
-      debugPrint("Verify OTP Error: $e");
+
     }
   }
 
   @override
   void dispose() {
     _resendTimer?.cancel();
+    _otpTextController?.stopListen();
     _phoneController.dispose();
     _otpController.dispose();
     _phoneFocusNode.dispose();
@@ -135,12 +174,7 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
         color: AppColors.whiteColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
       ),
-      padding: const EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: 20,
-      ),
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -177,89 +211,60 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
             const SizedBox(height: 30),
 
             if (!_isOtpSent) ...[
+              // Phone Input
               TextField(
                 controller: _phoneController,
                 focusNode: _phoneFocusNode,
                 keyboardType: TextInputType.phone,
                 maxLength: 10,
-                autofocus: true,
                 decoration: InputDecoration(
                   prefixText: '+91 ',
                   hintText: 'Mobile number',
                   counterText: '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   filled: true,
                   fillColor: AppColors.whiteColor,
                 ),
               ),
-
               const SizedBox(height: 20),
-
               CommonButton(
                 onPressed: _isLoading ? null : _sendOtp,
                 color: AppColors.primaryColor,
                 foregroundColor: AppColors.whiteColor,
                 child: _isLoading
-                    ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    color: AppColors.whiteColor,
-                    strokeWidth: 2,
-                  ),
-                )
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.whiteColor, strokeWidth: 2))
                     : const CommonText('Send OTP'),
               ),
             ] else ...[
+              // OTP Input with AutoFill
               TextField(
-                controller: _otpController,
+                controller: _otpTextController ?? _otpController,
                 focusNode: _otpFocusNode,
                 keyboardType: TextInputType.number,
                 maxLength: 4,
-                autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Enter 4-digit OTP',
                   counterText: '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   filled: true,
                   fillColor: AppColors.whiteColor,
                 ),
               ),
-
               const SizedBox(height: 20),
-
               CommonButton(
                 onPressed: _isLoading ? null : _verifyOtp,
                 color: AppColors.primaryColor,
                 foregroundColor: AppColors.whiteColor,
                 child: _isLoading
-                    ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    color: AppColors.whiteColor,
-                    strokeWidth: 2,
-                  ),
-                )
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.whiteColor, strokeWidth: 2))
                     : const CommonText('Verify & Continue'),
               ),
-
               const SizedBox(height: 15),
-
-              // ── Resend area with countdown ──
               GestureDetector(
                 onTap: (_isLoading || _resendCountdown > 0) ? null : _sendOtp,
                 child: CommonText(
-                  _resendCountdown > 0
-                      ? "Resend OTP in ${_resendCountdown}s"
-                      : "Resend OTP",
-                  color: _resendCountdown > 0
-                      ? Colors.grey[600]
-                      : AppColors.primaryColor,
+                  _resendCountdown > 0 ? "Resend OTP in ${_resendCountdown}s" : "Resend OTP",
+                  color: _resendCountdown > 0 ? Colors.grey[600] : AppColors.primaryColor,
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
                 ),

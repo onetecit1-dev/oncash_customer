@@ -51,6 +51,8 @@ class OrderData {
   String? modelImg;
   String? paymentMethod;
   String? capacity;
+  String? isExist;
+  String? partialOrderId;
 
   OrderData({
     this.orderId,
@@ -63,6 +65,8 @@ class OrderData {
     this.modelImg,
     this.paymentMethod,
     this.capacity,
+    this.isExist,
+    this.partialOrderId,
   });
 
   factory OrderData.fromJson(Map<String, dynamic> json) => OrderData(
@@ -76,6 +80,8 @@ class OrderData {
     modelImg: json["model_img"],
     paymentMethod: json["payment_method"],
     capacity: json["capacity"],
+    isExist: json["order_already_exist"],
+    partialOrderId: json["partial_order_id"],
   );
 
   Map<String, dynamic> toJson() => {
@@ -89,6 +95,8 @@ class OrderData {
     "model_img": modelImg,
     "payment_method": paymentMethod,
     "capacity": capacity,
+    "order_already_exist" : isExist,
+    "partial_order_id" : partialOrderId
   };
 }
 

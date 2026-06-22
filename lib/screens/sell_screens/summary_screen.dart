@@ -1,4 +1,5 @@
 import 'package:oncash_customer/screens/auth_screens/login.dart';
+import 'package:oncash_customer/screens/history_screens/controller/history_controller.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
 class SummaryScreen extends StatefulWidget {
@@ -52,312 +53,357 @@ class _SummaryScreenState extends State<SummaryScreen> {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
 
-    return Obx(() {
-      final controller = SellGadgetsController.to;
-      final hasPromo = controller.isApplyingPromoCode.value;
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (!didPop) {
+          Get.toNamed('/sell_variant');
+        }
+      },
+      child: Obx(() {
+        final controller = SellGadgetsController.to;
+        final hasPromo = controller.isApplyingPromoCode.value;
 
-      // We show login sheet only once → handled in initState
-      return Scaffold(
-        appBar: CommonAppBar(
-          title: "Sell Now",
-          centerTitle: true,
-          leadingIcon: IconButton(onPressed: (){
-            Get.toNamed('/sell_variant');
-          }, icon: const Icon(Icons.chevron_left),)
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Price Summary Card ───────────────────────────────────────
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: AppColors.whiteColor,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      offset: const Offset(0, 4),
-                      blurRadius: 12,
-                      spreadRadius: 0,
-                      color: Colors.black.withOpacity(0.1),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      CommonText(
-                        "Final Price Summary",
-                        fontSize: screenHeight * 0.020,
-                        color: AppColors.blackColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      const SizedBox(height: 16),
-                      CustomNetworkImage(
-                        imageUrl: controller.deviceUrl.value,
-                        height: screenWidth * 0.30,
-                        fit: BoxFit.cover,
-                        placeholder: Icon(
-                          Icons.devices,
-                          size: 50,
-                          color: AppColors.lightGreyColor,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      CommonText(
-                        controller.deviceName.value,
-                        fontSize: screenHeight * 0.015,
-                        color: AppColors.blackColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: CommonText(
-                          "Instant Cash offer",
-                          fontSize: screenHeight * 0.012,
-                          color: AppColors.primaryColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      CommonText(
-                        "YOUR FINAL PRICE",
-                        fontSize: screenHeight * 0.013,
-                        color: AppColors.textGrey,
-                        fontWeight: FontWeight.w400,
-                      ),
-                      const SizedBox(height: 4),
-                      CommonText(
-                        _isLoggedIn
-                            ? "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}"
-                            : "XXXXXX",
-                        fontSize: screenHeight * 0.028,
-                        color: AppColors.primaryColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      const Divider(color: AppColors.primaryColor, thickness: 1.4),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.lightRed,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'asset/images/trophy.png',
-                                  height: 15,
-                                  color: AppColors.whiteColor,
-                                ),
-                                const SizedBox(width: 6),
-                                CommonText(
-                                  "BEST PRICE GUARANTEED",
-                                  fontSize: screenHeight * 0.009,
-                                  color: AppColors.whiteColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ],
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: _onReEvaluate,
-                            behavior: HitTestBehavior.opaque,
-                            child: Row(
-                              children: [
-                                Image.asset(
-                                  'asset/images/restart.png',
-                                  height: 20,
-                                ),
-                                const SizedBox(width: 6),
-                                CommonText(
-                                  "Re-evaluate",
-                                  fontSize: screenHeight * 0.016,
-                                  color: AppColors.primaryColor,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+        // We show login sheet only once → handled in initState
+        return Scaffold(
+          appBar: CommonAppBar(
+            title: "Sell Now",
+            centerTitle: true,
+            leadingIcon: IconButton(
+              onPressed: () {
+                Get.toNamed('/sell_variant');
+              },
+              icon: const Icon(Icons.chevron_left),
+            ),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Price Summary Card ───────────────────────────────────────
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.whiteColor,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        offset: const Offset(0, 4),
+                        blurRadius: 12,
+                        spreadRadius: 0,
+                        color: Colors.black.withOpacity(0.1),
                       ),
                     ],
                   ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Promo Code (only for logged-in users) ─────────────────────
-              if (_isLoggedIn) ...[
-                DottedBorder(
-                  borderType: BorderType.RRect,
-                  radius: const Radius.circular(16),
-                  dashPattern: const [10, 3],
-                  strokeWidth: 1.2,
-                  color: AppColors.blackColor.withOpacity(0.5),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      color: const Color(0xFFF6F7FF),
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const CommonText(
-                            "APPLY PROMO CODE",
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        CommonText(
+                          "Final Price Summary",
+                          fontSize: screenHeight * 0.020,
+                          color: AppColors.blackColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        const SizedBox(height: 16),
+                        CustomNetworkImage(
+                          imageUrl: controller.deviceUrl.value,
+                          height: screenWidth * 0.30,
+                          fit: BoxFit.cover,
+                          placeholder: Icon(
+                            Icons.devices,
+                            size: 50,
+                            color: AppColors.lightGreyColor,
                           ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: controller.promoController,
-                            decoration: InputDecoration(
-                              hintText: 'Have a promo code?',
-                              hintStyle: TextStyle(
-                                color: AppColors.textGrey,
-                                fontSize: 14,
+                        ),
+                        const SizedBox(height: 12),
+                        CommonText(
+                          controller.deviceName.value,
+                          fontSize: screenHeight * 0.015,
+                          color: AppColors.blackColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: CommonText(
+                            "Instant Cash offer",
+                            fontSize: screenHeight * 0.012,
+                            color: AppColors.primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        CommonText(
+                          "YOUR FINAL PRICE",
+                          fontSize: screenHeight * 0.013,
+                          color: AppColors.textGrey,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        const SizedBox(height: 4),
+                        CommonText(
+                          _isLoggedIn
+                              ? "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}"
+                              : "XXXXXX",
+                          fontSize: screenHeight * 0.028,
+                          color: AppColors.primaryColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        const Divider(
+                          color: AppColors.primaryColor,
+                          thickness: 1.4,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.lightRed,
+                                borderRadius: BorderRadius.circular(20),
                               ),
-                              prefixIcon: Icon(
-                                Icons.local_offer,
-                                color: AppColors.primaryColor,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
                               ),
-                              suffixIcon: controller.isLoading.value
-                                  ? const CommonLoader()
-                                  : InkWell(
-                                onTap: () {
-                                  final code = controller.promoController.text.trim();
-
-                                  // Hide keyboard on tap
-                                  FocusScope.of(context).unfocus();
-
-                                  if (code.isNotEmpty) {
-                                    controller.applyPromoCode(
-                                      code,
-                                      controller.summaryResponseModel.data?.finalPrice
-                                          ?.toString() ??
-                                          controller.summaryResponseModel.data?.basePrice
-                                              ?.toString() ??
-                                          '0',
-                                    );
-                                  } else {
-                                    Get.snackbar("Error", "Please enter a promo code");
-                                  }
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 16, top: 12),
-                                  child: CommonText(
-                                    "Apply",
-                                    color: AppColors.primaryColor,
-                                    fontWeight: FontWeight.w600,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'asset/images/trophy.png',
+                                    height: 15,
+                                    color: AppColors.whiteColor,
                                   ),
-                                ),
-                              ),
-                              border: OutlineInputBorder(
-                                borderSide: BorderSide(color: AppColors.textGrey.withAlpha(40)),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderSide: BorderSide(color: AppColors.primaryColor.withAlpha(40)),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderSide: BorderSide(color: AppColors.textGrey.withAlpha(40)),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
+                                  const SizedBox(width: 6),
+                                  CommonText(
+                                    "BEST PRICE GUARANTEED",
+                                    fontSize: screenHeight * 0.009,
+                                    color: AppColors.whiteColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                            GestureDetector(
+                              onTap: _onReEvaluate,
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                children: [
+                                  Image.asset(
+                                    'asset/images/restart.png',
+                                    height: 20,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  CommonText(
+                                    "Re-evaluate",
+                                    fontSize: screenHeight * 0.016,
+                                    color: AppColors.primaryColor,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 24),
-              ],
 
-              // ── Price Breakdown ───────────────────────────────────────────
-              CommonText(
-                "PRICE BREAKDOWN",
-                fontWeight: FontWeight.w600,
-                color: AppColors.blackColor,
-                fontSize: screenWidth * 0.045,
-              ),
-              const SizedBox(height: 16),
+                // ── Promo Code (only for logged-in users) ─────────────────────
+                if (_isLoggedIn) ...[
+                  DottedBorder(
+                    borderType: BorderType.RRect,
+                    radius: const Radius.circular(16),
+                    dashPattern: const [10, 3],
+                    strokeWidth: 1.2,
+                    color: AppColors.blackColor.withOpacity(0.5),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        color: const Color(0xFFF6F7FF),
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const CommonText(
+                              "APPLY PROMO CODE",
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: controller.promoController,
+                              decoration: InputDecoration(
+                                hintText: 'Have a promo code?',
+                                hintStyle: TextStyle(
+                                  color: AppColors.textGrey,
+                                  fontSize: 14,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.local_offer,
+                                  color: AppColors.primaryColor,
+                                ),
+                                suffixIcon: controller.isLoading.value
+                                    ? const CommonLoader()
+                                    : InkWell(
+                                        onTap: () {
+                                          final code = controller
+                                              .promoController
+                                              .text
+                                              .trim();
 
-              buildPriceRow(
-                screenWidth,
-                "Device Value",
-                "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}",
-              ),
-              buildPriceRow(screenWidth, "Pickup Charges", "₹0"),
-              buildPriceRow(
-                screenWidth,
-                "Promotional Offer",
-                hasPromo ? "${int.parse(controller.promotionalOffer.value.toStringAsFixed(0))}" : "₹0",
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CommonText(
-                    "TOTAL AMOUNT",
-                    fontWeight: FontWeight.w700,
-                    fontSize: screenWidth * 0.038,
+                                          // Hide keyboard on tap
+                                          FocusScope.of(context).unfocus();
+
+                                          if (code.isNotEmpty) {
+                                            controller.applyPromoCode(
+                                              code,
+                                              controller
+                                                      .summaryResponseModel
+                                                      .data
+                                                      ?.finalPrice
+                                                      ?.toString() ??
+                                                  controller
+                                                      .summaryResponseModel
+                                                      .data
+                                                      ?.basePrice
+                                                      ?.toString() ??
+                                                  '0',
+                                            );
+                                          } else {
+                                            Get.snackbar(
+                                              "Error",
+                                              "Please enter a promo code",
+                                            );
+                                          }
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 16,
+                                            top: 12,
+                                          ),
+                                          child: CommonText(
+                                            "Apply",
+                                            color: AppColors.primaryColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                border: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                    color: AppColors.textGrey.withAlpha(40),
+                                  ),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                    color: AppColors.primaryColor.withAlpha(40),
+                                  ),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                    color: AppColors.textGrey.withAlpha(40),
+                                  ),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  CommonText(
-                    hasPromo
-                        ? "₹${int.parse(controller.promotionalTotalAmount.value.toStringAsFixed(0))}"
-                        : "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? ''}",
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryColor,
-                    fontSize: screenWidth * 0.042,
-                  ),
+                  const SizedBox(height: 24),
                 ],
-              ),
 
-              const SizedBox(height: 32),
+                // ── Price Breakdown ───────────────────────────────────────────
+                CommonText(
+                  "PRICE BREAKDOWN",
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.blackColor,
+                  fontSize: screenWidth * 0.045,
+                ),
+                const SizedBox(height: 16),
 
-              // ── SELL NOW Button ───────────────────────────────────────────
-              CommonButton(
-                onPressed: () {
-                  if (_isLoggedIn) {
-                    Get.toNamed('/complete_order');
-                  } else {
-                    _showLoginBottomSheet();
-                  }
-                },
-                text: "SELL NOW",
-                icon: const Icon(Icons.shopping_cart, color: AppColors.whiteColor, size: 24),
-                textStyle: TextStyle(fontSize: screenWidth * 0.042),
-                color: AppColors.primaryColor,
-                foregroundColor: AppColors.whiteColor,
-              ),
-            ],
+                buildPriceRow(
+                  screenWidth,
+                  "Device Value",
+                  "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}",
+                ),
+                buildPriceRow(screenWidth, "Pickup Charges", "₹0"),
+                buildPriceRow(
+                  screenWidth,
+                  "Promotional Offer",
+                  hasPromo
+                      ? "${int.parse(controller.promotionalOffer.value.toStringAsFixed(0))}"
+                      : "₹0",
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    CommonText(
+                      "TOTAL AMOUNT",
+                      fontWeight: FontWeight.w700,
+                      fontSize: screenWidth * 0.038,
+                    ),
+                    CommonText(
+                      hasPromo
+                          ? "₹${int.parse(controller.promotionalTotalAmount.value.toStringAsFixed(0))}"
+                          : "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? ''}",
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryColor,
+                      fontSize: screenWidth * 0.042,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+
+                // ── SELL NOW Button ───────────────────────────────────────────
+                CommonButton(
+                  onPressed: () {
+                    if (_isLoggedIn) {
+                      if (HistoryController.to.isOrderExist.value == false) {
+                        Get.toNamed('/complete_order');
+                      } else {
+                        Get.toNamed('/success_screen');
+                      }
+                    } else {
+                      _showLoginBottomSheet();
+                    }
+                  },
+                  text: "SELL NOW",
+                  icon: const Icon(
+                    Icons.shopping_cart,
+                    color: AppColors.whiteColor,
+                    size: 24,
+                  ),
+                  textStyle: TextStyle(fontSize: screenWidth * 0.042),
+                  color: AppColors.primaryColor,
+                  foregroundColor: AppColors.whiteColor,
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-    });
+        );
+      }),
+    );
   }
 
   Widget buildPriceRow(double screenWidth, String title, String price) {

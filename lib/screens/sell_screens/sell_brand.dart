@@ -14,16 +14,13 @@ class _SellBrandState extends State<SellBrand> {
   @override
   void initState() {
     super.initState();
-
     searchController = TextEditingController();
     filteredBrandList = <dynamic>[].obs;
-
     if (SellGadgetsController.to.fromCat.value == true) {
       SellGadgetsController.to.getBrand();
     } else {
       HomeController.to.getAllBrands();
     }
-
     searchController.addListener(_onSearchChanged);
   }
 
@@ -33,15 +30,12 @@ class _SellBrandState extends State<SellBrand> {
     searchController.dispose();
     super.dispose();
   }
-
   void _onSearchChanged() {
     final query = searchController.text.toLowerCase().trim();
     final fromCategory = SellGadgetsController.to.fromCat.value;
-
     final fullList = fromCategory
         ? SellGadgetsController.to.brandResponseModel.data
         : HomeController.to.allBrandsResponseModel.data;
-
     if (query.isEmpty) {
       filteredBrandList.assignAll(fullList ?? []);
     } else {
@@ -55,16 +49,13 @@ class _SellBrandState extends State<SellBrand> {
       );
     }
   }
-
   void _refreshFilteredList() {
     _onSearchChanged();
   }
-
   @override
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.of(context).size.height;
     double screenWidth = MediaQuery.of(context).size.width;
-
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
@@ -91,12 +82,10 @@ class _SellBrandState extends State<SellBrand> {
             final isLoading = fromCategory
                 ? SellGadgetsController.to.isLoading.value
                 : HomeController.to.isLoading.value;
-
             // Re-apply filter when data changes (after loading / refresh)
             if (!isLoading) {
               _refreshFilteredList();
             }
-
             return Column(
               children: [
                 // Fixed search bar section

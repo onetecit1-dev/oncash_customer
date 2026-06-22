@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import 'package:oncash_customer/model/cancel_reason_response_model.dart';
 import 'package:oncash_customer/model/order_summary_response_model.dart';
 import 'package:oncash_customer/screens/history_screens/controller/history_controller.dart';
 import 'package:oncash_customer/utils/common_import.dart' hide QaDetail;
@@ -32,8 +31,9 @@ class SellGadgetsController extends GetxController {
   final ifscTextController = TextEditingController();
 
   var selectedUpiHandle = ''.obs;
-  final  upiPrefixController = TextEditingController();  // or just normal TextEditingController()
-  var enteredUpiId = ''.obs;   // already there — we reuse it
+  final upiPrefixController =
+      TextEditingController(); // or just normal TextEditingController()
+  var enteredUpiId = ''.obs; // already there — we reuse it
 
   final List<String> timeSlots = [
     '10 am to 1 pm',
@@ -46,7 +46,8 @@ class SellGadgetsController extends GetxController {
   RxBool showCash = false.obs;
 
   AllBrandsResponseModel brandResponseModel = AllBrandsResponseModel();
-  OrderSummaryResponseModel viewSummaryResponseModel = OrderSummaryResponseModel();
+  OrderSummaryResponseModel viewSummaryResponseModel =
+      OrderSummaryResponseModel();
 
   PaymentResponseModel paymentResponseModel = PaymentResponseModel();
   DeviceModelResponseModel deviceModelResponseModel =
@@ -171,7 +172,6 @@ class SellGadgetsController extends GetxController {
     }
   }
 
-
   // ──────────────────────────────────────────────
   //  Fetch categories
   // ──────────────────────────────────────────────
@@ -192,12 +192,10 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e) {
       debugPrint("getCategory error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
   }
-
 
   Future<void> getModel() async {
     try {
@@ -219,7 +217,6 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e) {
       debugPrint("getModel error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
@@ -265,6 +262,9 @@ class SellGadgetsController extends GetxController {
       if (response != null && response['success'] == true) {
         variantResponseModel = VariantResponseModel.fromJson(response);
         selectedModelId.value = modelId;
+        selectedCategoryId.value = int.parse(
+          variantResponseModel.data?.categoryId ?? '',
+        );
         SellGadgetsController.to.selectedCapacityValue.value = "";
         SellGadgetsController.to.selectedCapacityIndex.value = "";
         Get.toNamed('/sell_variant');
@@ -276,7 +276,6 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e) {
       debugPrint("getModelVariant error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
@@ -286,7 +285,7 @@ class SellGadgetsController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.get(
-        "${ApiUrl.getQA}?category_id=${selectedCategoryId.value}",
+        "${ApiUrl.getQA}?category_id=${selectedCategoryId.value}&model_id=${selectedModelId.value}",
       );
       if (response != null && response['success'] == true) {
         qaResponseModel = QaResponseModel.fromJson(response);
@@ -306,7 +305,6 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e) {
       debugPrint("getQA error: $e");
-      Get.snackbar("Error", "Something went wrong");
     } finally {
       isLoading.value = false;
     }
@@ -376,11 +374,6 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e, stack) {
       print("getAttributes error: $e\n$stack");
-      Get.snackbar(
-        "Connection Error",
-        "Failed to load attributes",
-        snackPosition: SnackPosition.BOTTOM,
-      );
     } finally {
       isAttributesLoading.value = false;
       print("=== getAttributes finished ===");
@@ -496,6 +489,7 @@ class SellGadgetsController extends GetxController {
   Future<void> addToCart() async {
     print("Current QA answers count: ${currentQaAnswers.length}");
     print("Current QA answers: $currentQaAnswers");
+    print("Current Field Answers keys: ${currentFieldAnswers.keys.toList()}");
 
     if (currentQaAnswers.isEmpty) {
       print("WARNING: No QA answers found – lists will be empty");
@@ -504,7 +498,8 @@ class SellGadgetsController extends GetxController {
       Get.snackbar("Login Required", "Please login to add to cart");
       return;
     }
-    // Build qa_details
+
+    // Build qa_details (unchanged)
     final List<Map<String, dynamic>> qaDetails = [];
     currentQaAnswers.forEach((qIdStr, ans) {
       final qId = int.tryParse(qIdStr) ?? 0;
@@ -520,6 +515,26 @@ class SellGadgetsController extends GetxController {
       });
     });
 
+    // --- Create mapping from group number to question ID based on order ---
+    // Get all "yes" question IDs in the order they appear in the map
+    final yesQuestionIds = currentQaAnswers.entries
+        .where((e) => e.value.toLowerCase() == "yes")
+        .map((e) => e.key)
+        .toList();
+
+    // Get all group keys from currentFieldAnswers and sort them (as strings)
+    final groupKeys = currentFieldAnswers.keys.toList()..sort();
+
+    // Build mapping: groupKey -> questionId
+    Map<String, String> groupToQuestionId = {};
+    for (int i = 0; i < groupKeys.length && i < yesQuestionIds.length; i++) {
+      groupToQuestionId[groupKeys[i]] = yesQuestionIds[i];
+    }
+
+    print("Group to Question mapping: $groupToQuestionId");
+    // ----------------------------------------------------------------
+
+    // Build yes_question_details – only fields belonging to the current question
     final List<Map<String, dynamic>> yesQuestionDetails = [];
     currentQaAnswers.forEach((qIdStr, ans) {
       if ((ans ?? "").toLowerCase() != "yes") return;
@@ -532,30 +547,40 @@ class SellGadgetsController extends GetxController {
 
       final List<Map<String, dynamic>> fields = [];
 
-      currentFieldAnswers.forEach((groupKey, groupValue) {
-        if (groupValue is! Map<String, dynamic>) return;
+      // Find the group key that maps to this question ID
+      final groupForQuestion = groupToQuestionId.entries
+          .firstWhere((entry) => entry.value == qIdStr)
+          ?.key;
 
-        groupValue.forEach((fieldKey, fieldValue) {
-          if (fieldValue is! Map) return;
+      if (groupForQuestion != null) {
+        final questionFields = currentFieldAnswers[groupForQuestion];
+        if (questionFields is Map<String, dynamic>) {
+          questionFields.forEach((fieldKey, fieldValue) {
+            if (fieldValue is! Map) return;
 
-          List<String> selected = [];
+            List<String> selected = [];
 
-          if (fieldValue["value"] != null) {
-            selected = [fieldValue["value"].toString()];
-          } else if (fieldValue["values"] is List) {
-            selected = List<String>.from(fieldValue["values"]);
-          }
+            if (fieldValue["value"] != null) {
+              selected = [fieldValue["value"].toString()];
+            } else if (fieldValue["values"] is List) {
+              selected = List<String>.from(fieldValue["values"]);
+            }
 
-          if (selected.isNotEmpty) {
-            fields.add({
-              "field_id": int.tryParse(fieldKey.toString()) ?? 0,
-              "has_data": true,
-              "selected_values_count": selected.length,
-              "selected_values": selected,
-            });
-          }
-        });
-      });
+            if (selected.isNotEmpty) {
+              fields.add({
+                "field_id": int.tryParse(fieldKey.toString()) ?? 0,
+                "has_data": true,
+                "selected_values_count": selected.length,
+                "selected_values": selected,
+              });
+            }
+          });
+        } else {
+          print("⚠️ Fields for group $groupForQuestion are not a Map");
+        }
+      } else {
+        print("⚠️ No group found for question $qIdStr");
+      }
 
       yesQuestionDetails.add({
         "question_id": qId,
@@ -573,8 +598,22 @@ class SellGadgetsController extends GetxController {
       "capacity": capacity.value.isNotEmpty ? capacity.value : null,
     };
 
+    // Debug print (same as before) ...
+    void printLongJson(String text) {
+      const int chunkSize = 1000;
+      for (int i = 0; i < text.length; i += chunkSize) {
+        print(
+          text.substring(
+            i,
+            i + chunkSize > text.length ? text.length : i + chunkSize,
+          ),
+        );
+      }
+    }
+
     print("→ FINAL ADD TO CART PAYLOAD:");
-    print(jsonEncode(payload));
+    // final prettyJson = const JsonEncoder.withIndent(' ').convert(payload);
+    // printLongJson(prettyJson);
 
     try {
       final response = await http.post(
@@ -584,7 +623,7 @@ class SellGadgetsController extends GetxController {
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
-          "Authorization": "Bearer ${SessionStorage.token}", // ✅ fixed
+          "Authorization": "Bearer ${SessionStorage.token}",
         },
         body: jsonEncode(payload),
       );
@@ -605,10 +644,8 @@ class SellGadgetsController extends GetxController {
         print(
           "data Uploaded ${patrialOrderId.value}   ${orderId.value} ${selectedModelId.value} ${res['partial_order_id']} ........  ${res['order_id']}}",
         );
-
-      }
-      else {
-        if(res['message'] == 'Invalid or expired token'){
+      } else {
+        if (res['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
         }
       }
@@ -617,7 +654,6 @@ class SellGadgetsController extends GetxController {
       print("ERROR : $e");
       print("STACK : $stack");
       print("═══════════════════════════════════════");
-
     }
   }
 
@@ -734,13 +770,6 @@ class SellGadgetsController extends GetxController {
     } catch (e, stackTrace) {
       print("applyPromoCode error: $e");
       print("Stack trace: $stackTrace");
-
-      Get.snackbar(
-        "Error",
-        "Failed to apply promo code. Please try again.",
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
     } finally {
       isLoading.value = false;
     }
@@ -829,9 +858,8 @@ class SellGadgetsController extends GetxController {
         selectedPaymentMethodId.value = 'cash';
         showUpiDefault.value = false;
         showBankDefault.value = false;
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
       }
     } catch (e, stack) {
@@ -868,6 +896,7 @@ class SellGadgetsController extends GetxController {
       }
 
       final defaultAddr = ProfileController.to.defaultAddress.value.data?.first;
+
       if (defaultAddr == null) {
         Get.snackbar("No Address", "Please add a pickup address");
         Get.to(() => ManageAddress());
@@ -903,13 +932,17 @@ class SellGadgetsController extends GetxController {
           final type = (selectedPm['payment_type'] ?? 'cash')
               .toString()
               .toLowerCase();
+
           paymentMethod = type == 'cash'
               ? 'cash'
               : type.contains('bank')
               ? 'bank'
               : 'upi';
 
-          if (paymentMethod == 'upi') upiId = selectedPm['upi_id'] ?? '';
+          if (paymentMethod == 'upi') {
+            upiId = selectedPm['upi_id'] ?? '';
+          }
+
           if (paymentMethod == 'bank') {
             accountHolderName = selectedPm['acc_holder_name'] ?? '';
             bankName = selectedPm['bank_name'] ?? '';
@@ -925,6 +958,7 @@ class SellGadgetsController extends GetxController {
         '1 pm to 4 pm',
         '5 pm to 7 pm',
       ];
+
       final String pickupTime = timeSlots[selectedTimeSlotIndex.value];
 
       // Pickup date
@@ -937,19 +971,25 @@ class SellGadgetsController extends GetxController {
           ? promotionalTotalAmount.value
           : double.tryParse(finalPrice.value) ?? 0.0;
 
-      // Create MultipartRequest (FormData)
+      // Create MultipartRequest
       final uri = Uri.parse(
         "https://www.oncash.in/ajax/customer-app/orders/cart_to_order.php",
       );
+
       final request = http.MultipartRequest('POST', uri);
 
-      // Headers (Authorization only – Content-Type is set automatically with boundary)
+      // Headers
       request.headers.addAll({
         "Accept": "application/json",
         "Authorization": "Bearer ${SessionStorage.token}",
       });
 
-      // Add all fields (everything as string)
+      print(
+        "Partial Order Id : ${patrialOrderId.value} "
+        "Model Id : ${selectedModelId.value}",
+      );
+
+      // Add all fields
       request.fields.addAll({
         "partial_order_item_id": patrialOrderId.value.toString(),
         "order_id": orderId.value,
@@ -984,6 +1024,7 @@ class SellGadgetsController extends GetxController {
         });
       }
 
+      // Promo
       if (appliedPromoCode.value.isNotEmpty) {
         request.fields.addAll({
           "promocode": appliedPromoCode.value,
@@ -991,21 +1032,36 @@ class SellGadgetsController extends GetxController {
         });
       }
 
-      // Debug print equivalent payload
-      debugPrint("=== BOOK PICKUP FORMDATA FIELDS ===");
-      request.fields.forEach((key, value) {
-        debugPrint("$key: $value");
+      /// ================================
+      /// PRINT FULL PAYLOAD HERE
+      /// ================================
+      debugPrint("========== API PAYLOAD ==========");
+      debugPrint("URL : ${uri.toString()}");
+
+      debugPrint("HEADERS :");
+      request.headers.forEach((key, value) {
+        debugPrint("$key : $value");
       });
-      debugPrint("===================================");
+
+      debugPrint("FIELDS :");
+      request.fields.forEach((key, value) {
+        debugPrint("$key : $value");
+      });
+
+      debugPrint("FINAL AMOUNT : $finalAmount");
+      debugPrint("================================");
 
       // Send request
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      debugPrint("Response: ${response.statusCode} ${response.body}");
+      debugPrint("Response Status : ${response.statusCode}");
+
+      debugPrint("Response Body : ${response.body}");
 
       if (response.statusCode == 200) {
         final res = jsonDecode(response.body);
+
         final bool success =
             res['success'] == true ||
             res['status'] == true ||
@@ -1018,20 +1074,26 @@ class SellGadgetsController extends GetxController {
             backgroundColor: Colors.green,
             colorText: Colors.white,
           );
+
           Get.toNamed('/success_screen');
-          // Optional: reset controller after success
+
           // resetAll();
         } else {
-          if(res['message'] == 'Invalid or expired token'){
+
+
+          if (res['message'] == 'Invalid or expired token') {
             SessionStorage.clearAll();
           }
         }
       } else {
-        Get.snackbar("Server Error", "HTTP ${response.statusCode}");
+        Get.snackbar(
+          "Error",
+          "Something went Wrong Please try Again : ${response.statusCode}",
+        );
       }
     } catch (e, stack) {
-      debugPrint("bookPickup error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
+      debugPrint("bookPickup error: $e");
+      debugPrint("STACK : $stack");
     } finally {
       isLoading.value = false;
     }
@@ -1041,7 +1103,9 @@ class SellGadgetsController extends GetxController {
     isLoading.value = true;
 
     final String pickupTime = timeSlots[selectedTimeSlotIndex.value];
-    final String pickupDate = DateFormat('yyyy-MM-dd').format(selectedPickupDate.value);
+    final String pickupDate = DateFormat(
+      'yyyy-MM-dd',
+    ).format(selectedPickupDate.value);
 
     final body = {
       "order_id": orderId,
@@ -1096,7 +1160,7 @@ class SellGadgetsController extends GetxController {
             duration: const Duration(seconds: 4),
           );
         } else {
-          if(decoded['message'] == 'Invalid or expired token'){
+          if (decoded['message'] == 'Invalid or expired token') {
             SessionStorage.clearAll();
           }
         }
@@ -1110,18 +1174,12 @@ class SellGadgetsController extends GetxController {
       }
     } catch (e, stackTrace) {
       print("Reschedule error: $e\n$stackTrace");
-      Get.snackbar(
-        "Error",
-        "Failed to reschedule order. Please try again.",
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
     } finally {
       isLoading.value = false;
     }
   }
 
-// 3. Updated viewSummary API function with manual fallback parsing (because API returns "yes_question_details" but model expects "qaDetails")
+  // 3. Updated viewSummary API function with manual fallback parsing (because API returns "yes_question_details" but model expects "qaDetails")
   Future<void> viewSummary(String orderId) async {
     isLoading.value = true;
     try {
@@ -1132,16 +1190,12 @@ class SellGadgetsController extends GetxController {
       if (response != null && response['success'] == true) {
         viewSummaryResponseModel = OrderSummaryResponseModel.fromJson(response);
       } else {
-        if(response['message'] == 'Invalid or expired token'){
+        if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
-          Get.snackbar("Login", "Please Login to continue");
         }
-
       }
     } catch (e) {
       debugPrint("viewSummary error: $e");
-      Get.snackbar("Error", "Something went wrong. Please try again.");
-
     } finally {
       isLoading.value = false;
     }

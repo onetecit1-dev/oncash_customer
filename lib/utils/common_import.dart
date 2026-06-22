@@ -19,7 +19,6 @@ export 'package:get/get_navigation/src/extension_navigation.dart';
 export 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 export 'package:get/get_rx/src/rx_types/rx_types.dart';
 
-
 // App-specific common utilities & components
 export 'package:oncash_customer/components/common_appbar.dart';
 export 'package:oncash_customer/components/common_text.dart';
@@ -32,21 +31,17 @@ export 'package:get/get_navigation/src/snackbar/snackbar.dart';
 export 'package:oncash_customer/screens/common_search_screen.dart';
 export 'package:oncash_customer/components/common_loader.dart';
 
-
-
 // Controllers (commonly used across screens)
-export  'package:oncash_customer/screens/sell_screens/controller/sell_controller.dart';
+export 'package:oncash_customer/screens/sell_screens/controller/sell_controller.dart';
 export 'package:google_fonts/google_fonts.dart';
 export 'package:oncash_customer/components/common_search.dart';
 export 'package:oncash_customer/components/common_textfield.dart';
 export 'package:oncash_customer/screens/home_screens/controllers/home_controller.dart';
 
-
 // Main navigation & root screens (useful in main.dart and deep links)
 export 'package:get/get_instance/src/bindings_interface.dart';
 export 'package:get/get_navigation/src/root/get_material_app.dart';
 export 'package:get/get_navigation/src/routes/get_route.dart';
-
 
 // Home module screens
 export 'package:oncash_customer/screens/history_screens/history_list.dart';
@@ -75,7 +70,6 @@ export 'package:oncash_customer/screens/profile_screens/manage_address.dart';
 export 'package:oncash_customer/model/all_categories_response_model.dart';
 export 'package:oncash_customer/model/variant_response_model.dart';
 
-
 class SessionStorage {
   static final GetStorage _storage = GetStorage('persistent_auth_box');
 
@@ -83,6 +77,7 @@ class SessionStorage {
   static const String _tokenKey = 'token';
   static const String _userId = 'user_id';
   static const String _phone = 'phone';
+  static const String _nameKey = 'user_name';        // ← NEW
   static const String _fcmTokenKey = 'fcm_token';
 
   // Save session data
@@ -94,10 +89,13 @@ class SessionStorage {
     await _storage.write(_userId, userId);
   }
 
-  static Future<void>  savePhone({
-    required String phone,
-  }) async {
+  static Future<void> savePhone({required String phone}) async {
     await _storage.write(_phone, phone);
+  }
+
+  // NEW: Save fetched name
+  static Future<void> saveName({required String name}) async {
+    await _storage.write(_nameKey, name);
   }
 
   // Getters
@@ -105,6 +103,7 @@ class SessionStorage {
   static String? get fcmToken => _storage.read(_fcmTokenKey);
   static String? get phone => _storage.read(_phone);
   static String? get userId => _storage.read(_userId);
+  static String? get name => _storage.read(_nameKey);   // ← NEW
 
   // Check if user is logged in
   static bool get isLoggedIn => token != null && token!.isNotEmpty;
@@ -112,14 +111,12 @@ class SessionStorage {
   // Clear all session data (logout)
   static Future<void> clearAll() async {
     final String? fcmToken = _storage.read(_fcmTokenKey);
-
-    await _storage.erase(); // clears everything
+    await _storage.erase();
 
     if (fcmToken != null && fcmToken.isNotEmpty) {
       await _storage.write(_fcmTokenKey, fcmToken);
     }
   }
-
 
   // Save FCM token separately
   static Future<void> saveFcmToken(String token) async {

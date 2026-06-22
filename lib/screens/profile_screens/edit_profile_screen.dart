@@ -89,7 +89,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(() => isOtpSent = true);
       Get.snackbar('Success', 'OTP sent to +91 $pendingPhone');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to send OTP');
+
     } finally {
       setState(() => controller.isLoading.value = false);
     }
@@ -107,9 +107,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       await HomeController.to.verifyOtp(pendingPhone, otp);
       setState(() => isPhoneVerified = true);
-      Get.snackbar('Success', 'Phone number verified');
+
     } catch (e) {
-      Get.snackbar('Error', 'Invalid OTP');
+
     } finally {
       setState(() => isVerifying = false);
     }
@@ -153,7 +153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         photoBytes: photoChanged ? localBytes : null,
       );
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update profile');
+
     } finally {
       controller.isLoading.value = false;
     }

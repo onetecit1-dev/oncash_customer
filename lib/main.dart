@@ -17,17 +17,17 @@ import 'package:oncash_customer/screens/sell_screens/sell_brand.dart';
 import 'package:oncash_customer/screens/sell_screens/sell_model_or_series.dart';
 import 'package:oncash_customer/screens/sell_screens/sell_qa_screens.dart';
 import 'package:oncash_customer/screens/sell_screens/sell_variant.dart';
+import 'package:oncash_customer/screens/splash_screen.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 import 'package:oncash_customer/utils/network_connection.dart';
 import 'package:permission_handler/permission_handler.dart';
-
 import 'firebase_options.dart';
 
 // =============================
 // LOCAL NOTIFICATION PLUGIN
 // =============================
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-FlutterLocalNotificationsPlugin();
+    FlutterLocalNotificationsPlugin();
 
 /// =============================
 /// BACKGROUND HANDLER
@@ -50,15 +50,13 @@ void main() async {
     ),
   );
   // Android 13+ notification permission
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid || Platform.isIOS) {
     final status = await Permission.notification.status;
     if (status.isDenied) {
       await Permission.notification.request();
     }
   }
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Init local notifications
@@ -77,7 +75,7 @@ void main() async {
 /// =============================
 Future<void> _initLocalNotifications() async {
   const AndroidInitializationSettings androidInit =
-  AndroidInitializationSettings('@mipmap/ic_launcher');
+      AndroidInitializationSettings('@mipmap/ic_launcher');
 
   const DarwinInitializationSettings iosInit = DarwinInitializationSettings(
     requestAlertPermission: false,
@@ -85,8 +83,10 @@ Future<void> _initLocalNotifications() async {
     requestSoundPermission: false,
   );
 
-  const InitializationSettings initSettings =
-  InitializationSettings(android: androidInit, iOS: iosInit);
+  const InitializationSettings initSettings = InitializationSettings(
+    android: androidInit,
+    iOS: iosInit,
+  );
 
   await flutterLocalNotificationsPlugin.initialize(
     initSettings,
@@ -105,7 +105,8 @@ Future<void> _initLocalNotifications() async {
 
   final androidPlugin = flutterLocalNotificationsPlugin
       .resolvePlatformSpecificImplementation<
-      AndroidFlutterLocalNotificationsPlugin>();
+        AndroidFlutterLocalNotificationsPlugin
+      >();
   await androidPlugin?.createNotificationChannel(channel);
 }
 
@@ -134,10 +135,10 @@ Future<void> _initUnifiedFCM() async {
     if (Platform.isIOS) {
       await FirebaseMessaging.instance
           .setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+            alert: true,
+            badge: true,
+            sound: true,
+          );
     }
 
     // Token refresh
@@ -190,11 +191,7 @@ Future<void> _storeAndSendToken(String token) async {
 Future<void> _sendTokenToBackend(String token, String platform) async {
   debugPrint('📡 Sending FCM token → backend');
 
-  final body = {
-    "push_token": token,
-    "platform": platform,
-    "token_type": "fcm",
-  };
+  final body = {"push_token": token, "platform": platform, "token_type": "fcm"};
 
   debugPrint('✅ Token payload: $body');
   // TODO: API call
@@ -260,7 +257,7 @@ class MyApp extends StatelessWidget {
             },
           ),
         ),
-        home: const BottomNavBar(),
+        home: const SplashScreen(),
         initialBinding: BindingsBuilder(() {
           Get.put(HomeController());
           Get.put(SellGadgetsController());
@@ -271,20 +268,32 @@ class MyApp extends StatelessWidget {
         getPages: [
           GetPage(name: '/nav_bar', page: () => const BottomNavBar()),
           GetPage(name: '/sell_brand', page: () => const SellBrand()),
-          GetPage(name: '/sell_model_or_series', page: () => const SellModelOrSeries()),
+          GetPage(
+            name: '/sell_model_or_series',
+            page: () => const SellModelOrSeries(),
+          ),
           GetPage(name: '/sell_variant', page: () => const SellVariant()),
           GetPage(name: '/sell_qa_screens', page: () => const SellQAScreen()),
-          GetPage(name: '/sell_category', page: () => const SellGadgetsScreen()),
+          GetPage(
+            name: '/sell_category',
+            page: () => const SellGadgetsScreen(),
+          ),
           GetPage(name: '/summary_screen', page: () => const SummaryScreen()),
           GetPage(name: '/complete_order', page: () => const CompleteOrder()),
           GetPage(name: '/success_screen', page: () => const SuccessScreen()),
           GetPage(name: '/history_list', page: () => const HistoryScreen()),
-          GetPage(name: '/history_detail', page: () => const HistoryDetailView()),
+          GetPage(
+            name: '/history_detail',
+            page: () => const HistoryDetailView(),
+          ),
           GetPage(name: '/manage_address', page: () => const ManageAddress()),
           GetPage(name: '/edit_profile', page: () => const EditProfileScreen()),
           GetPage(name: '/become_partner', page: () => const BecomePartner()),
           GetPage(name: '/faq_screen', page: () => const FAQScreen()),
-          GetPage(name: '/customer_support', page: () => const CustomerSupport()),
+          GetPage(
+            name: '/customer_support',
+            page: () => const CustomerSupport(),
+          ),
           GetPage(name: '/terms_cond', page: () => const TermsAndConditions()),
           GetPage(name: '/about_us', page: () => const AboutUs()),
         ],

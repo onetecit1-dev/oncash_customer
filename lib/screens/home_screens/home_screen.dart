@@ -24,33 +24,33 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.of(context).size.height;
     double screenWidth = MediaQuery.of(context).size.width;
-    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FocusScope.of(context).unfocus();
+    });
+    final brands = HomeController.to.allBrandsResponseModel.data ?? [];
+    final reversedBrands = brands.isEmpty ? [] : brands.reversed.toList();
 
-    return Obx(() {
-      final brands = HomeController.to.allBrandsResponseModel.data ?? [];
-      final reversedBrands = brands.isEmpty ? [] : brands.reversed.toList();
+    return Obx(
+      () => RefreshIndicator(
+        onRefresh: () async {
+          await HomeController.to.getAllCategories();
+          await HomeController.to.getAllBrands();
+        },
+        color: AppColors.primaryColor,
+        child: Scaffold(
+          bottomNavigationBar: _bottomNavBar(),
+          // No AppBar anymore
+          body: Column(
+            children: [
+              // Fixed header (former AppBar content)
+              _buildFixedHeader(context, screenWidth, screenHeight),
 
-      return Scaffold(
-        bottomNavigationBar: _bottomNavBar(),
-        // No AppBar anymore
-        body: Column(
-          children: [
-            // Fixed header (former AppBar content)
-            _buildFixedHeader(context, screenWidth, screenHeight),
-
-            // Scrollable content
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.transparent,
-                backgroundColor: AppColors.transparent,
-                elevation: 0,
-                onRefresh: () async {
-                  await HomeController.to.getAllCategories();
-                  await HomeController.to.getAllBrands();
-                },
+              // Scrollable content
+              Expanded(
                 child: HomeController.to.isLoading.value
                     ? const CommonLoader()
                     : SingleChildScrollView(
+                        physics: BouncingScrollPhysics(),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6.0,
@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               SizedBox(height: screenHeight * 0.01),
                               GridView.builder(
-                                physics: const NeverScrollableScrollPhysics(),
+                                physics: const BouncingScrollPhysics(),
                                 shrinkWrap: true,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: screenWidth * 0.04,
@@ -146,12 +146,13 @@ class HomeScreen extends StatelessWidget {
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Padding(
-                                                padding:  EdgeInsets.only(
+                                                padding: EdgeInsets.only(
                                                   top: 25.0,
                                                 ),
-                                                child: Image.network(
+                                                child: CustomNetworkImage(
+                                                  imageUrl:
                                                       category?.appImage ?? '',
-                                                  opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
+                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
                                                   height: screenHeight * 0.08,
                                                   fit: BoxFit.cover,
                                                 ),
@@ -260,7 +261,7 @@ class HomeScreen extends StatelessWidget {
                                   padding: EdgeInsets.symmetric(
                                     horizontal: screenWidth * 0.02,
                                   ),
-                                  physics: const NeverScrollableScrollPhysics(),
+                                  physics: const BouncingScrollPhysics(),
                                   itemBuilder: (context, index) {
                                     final brand = brands[index];
                                     return brandContainer(
@@ -303,11 +304,11 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
-    });
+      ),
+    );
   }
 
   Widget _buildFixedHeader(
@@ -819,20 +820,11 @@ class HomeScreenTablet extends StatelessWidget {
                                                   top: 30.0,
                                                 ),
                                                 child: CustomNetworkImage(
+                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
+                                                  height: screenHeight * 0.08,
+                                                  fit: BoxFit.cover,
                                                   imageUrl:
                                                       category?.appImage ?? '',
-                                                  opacity:
-                                                      category?.status == '0'
-                                                      ? 0.3
-                                                      : 1.0,
-                                                  height: screenHeight * 0.11,
-                                                  fit: BoxFit.cover,
-                                                  placeholder: Icon(
-                                                    Icons.devices,
-                                                    size: 70,
-                                                    color: AppColors
-                                                        .lightGreyColor,
-                                                  ),
                                                 ),
                                               ),
                                               SizedBox(
@@ -1101,14 +1093,14 @@ class HomeScreenTablet extends StatelessWidget {
                           Get.to(() => const NotificationScreen());
                         },
                         child: CircleAvatar(
-                          radius: 20,
+                          radius: 18,
                           backgroundColor: const Color(
                             0xFFD9D9D9,
                           ).withOpacity(0.7),
                           child: CustomNetworkImage(
                             imageUrl:
                                 "https://oncash.in/media/customer-app/notification.png",
-                            width: 20,
+                            width: 15,
                           ),
                         ),
                       ),

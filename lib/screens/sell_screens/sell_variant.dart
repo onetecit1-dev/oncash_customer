@@ -20,10 +20,11 @@ class SellVariant extends StatelessWidget {
         return const Center(child: CommonText("No Variant"));
       }
 
-      return WillPopScope(
-        onWillPop: ()async{
+      return PopScope(
+        canPop: false, // Prevent default back behavior
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
           Get.offAllNamed('/nav_bar');
-          return false;
         },
         child: Scaffold(
           appBar: CommonAppBar(

@@ -100,7 +100,6 @@ class _BecomePartnerState extends State<BecomePartner> {
       }
     } catch (e, stack) {
       debugPrint("Become Partner Submission Error: $e\n$stack");
-      Get.snackbar("Error", "Something went wrong. Please try again later.");
     } finally {
       isLoading.value = false;
     }

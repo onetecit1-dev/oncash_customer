@@ -1,4 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:octo_image/octo_image.dart';
 import 'package:oncash_customer/utils/common_import.dart';
+
 
 class CustomNetworkImage extends StatelessWidget {
   const CustomNetworkImage({
@@ -27,81 +30,63 @@ class CustomNetworkImage extends StatelessWidget {
   final Color? loadingColor;
   final Color backgroundColor;
 
-  // New parameters
   final double opacity;
   final Color? tintColor;
   final BlendMode tintBlendMode;
 
   @override
   Widget build(BuildContext context) {
+    Widget image = OctoImage(
+      image: CachedNetworkImageProvider(imageUrl),
+
+      width: width,
+      height: height,
+      fit: fit,
+
+      // Placeholder
+      placeholderBuilder: placeholder != null
+          ? (_) => placeholder!
+          : OctoPlaceholder.circularProgressIndicator(),
+
+      // Error Widget
+      errorBuilder: (context, error, stackTrace) {
+        return brokenImageWidget ??
+            Container(
+              color: Colors.grey.shade200,
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.broken_image_outlined,
+                size: 40,
+                color: Colors.grey,
+              ),
+            );
+      },
+
+      fadeInDuration: const Duration(milliseconds: 300),
+      fadeOutDuration: const Duration(milliseconds: 300),
+    );
+
+    // Apply Tint
+    if (tintColor != null) {
+      image = ColorFiltered(
+        colorFilter: ColorFilter.mode(tintColor!, tintBlendMode),
+        child: image,
+      );
+    }
+
+    // Apply Opacity
+    image = Opacity(
+      opacity: opacity,
+      child: image,
+    );
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
         width: width,
         height: height,
         color: backgroundColor,
-        child: Image.network(
-          imageUrl,
-          fit: fit,
-
-          // ✅ Loading state
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) {
-              Widget loadedImage = child;
-
-              // Tint support
-              if (tintColor != null) {
-                loadedImage = ColorFiltered(
-                  colorFilter: ColorFilter.mode(tintColor!, tintBlendMode),
-                  child: loadedImage,
-                );
-              }
-
-              // Opacity support
-              loadedImage = Opacity(
-                opacity: opacity,
-                child: loadedImage,
-              );
-
-              return AnimatedOpacity(
-                opacity: 1.0,
-                duration: const Duration(milliseconds: 300),
-                child: loadedImage,
-              );
-            }
-
-            return placeholder ??
-                Center(
-                  child: CircularProgressIndicator(
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded /
-                        loadingProgress.expectedTotalBytes!
-                        : null,
-                    strokeWidth: 2.5,
-                    color: loadingColor ?? Theme.of(context).primaryColor,
-                  ),
-                );
-          },
-
-          // ✅ Error state (BROKEN IMAGE HANDLER)
-          errorBuilder: (context, error, stackTrace) {
-            return brokenImageWidget ??
-                Container(
-                  color: Colors.grey.shade200,
-                  alignment: Alignment.center,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(
-                        Icons.broken_image_outlined,
-                        size: 40,
-                        color: Colors.grey,
-                      ),
-                    ],
-                  ),
-                );
-          },
-        ),
+        child: image,
       ),
     );
   }

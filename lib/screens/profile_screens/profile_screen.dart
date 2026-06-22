@@ -1,4 +1,5 @@
 import 'package:oncash_customer/screens/auth_screens/login.dart';
+import 'package:oncash_customer/screens/history_screens/controller/history_controller.dart';
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/screens/profile_screens/edit_profile_screen.dart';
 import 'package:oncash_customer/utils/common_import.dart';
@@ -23,6 +24,8 @@ class ProfileScreen extends StatelessWidget {
               Get.back();
               SessionStorage.clearAll();
               SellGadgetsController.to.resetAll();
+              HistoryController.to.clearAllData();
+
               Get.offAllNamed('/nav_bar');
             },
             child: const Text('Logout', style: TextStyle(color: Colors.red)),
@@ -83,7 +86,9 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
-
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ProfileController.to.fetchProfile();
+    });
     return WillPopScope(
       onWillPop: () async {
         SellGadgetsController.to.resetAll();
@@ -388,16 +393,21 @@ class ProfileScreen extends StatelessWidget {
       }
     } catch (e) {
       debugPrint('Launch URL error: $e');
-      Get.snackbar('Error', 'Failed to open the link');
+
     }
   }
 
   void showLoginBottomSheet() {
     Get.bottomSheet(
-      LoginOtpBottomSheet(onLoginSuccess: () {}, isDismissible: false),
+      LoginOtpBottomSheet(onLoginSuccess: () {
+        BottomNavController.to.changeIndex(0);
+        Get.offAllNamed('/nav_bar');
+      }, isDismissible: false),
       isDismissible: false,
       backgroundColor: Colors.transparent,
       isScrollControlled: false,
     );
   }
+
+
 }

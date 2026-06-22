@@ -1,6 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:oncash_customer/model/attributes_response_model.dart';
-import 'package:oncash_customer/model/qa_resposne_model.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
 class SellQAScreen extends StatefulWidget {
@@ -20,6 +18,12 @@ class _SellQAScreenState extends State<SellQAScreen> {
 
   // QA cache
   List<QaData> qaQuestions = [];
+
+  void _initializeAnswers(int count) {
+    if (selectedAnswers.length != count) {
+      selectedAnswers = List.filled(count, null);
+    }
+  }
 
   // Answers
   final Map<String, String> qaAnswers = {};
@@ -54,6 +58,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
     super.dispose();
   }
 
+  bool _hasNavigated = false;
   void _onAnswerSelected(int index, String answer, int id) {
     setState(() {
       final String? previousAnswer = selectedAnswers[index];
@@ -70,45 +75,38 @@ class _SellQAScreenState extends State<SellQAScreen> {
         yesAnswersId.remove(questionIdStr);
       }
 
-      // ───────────────────────────────
-      // Question 1 = No → immediate submit (your required behavior)
-      // ───────────────────────────────
       if (index == 0 && answer == 'No') {
         selectedAnswers.fillRange(1, selectedAnswers.length, null);
         qaAnswers.clear();
         qaAnswers[questionIdStr] = 'no';
         yesAnswersId.clear();
-
         SellGadgetsController.to.submitEvaluation(qaAnswers, {});
-        return; // stop here — no navigation
-      }
-
-      // ───────────────────────────────────────────────────────────────
-      // For questions 2,3,4 → any "No" should trigger attribute navigation
-      // ───────────────────────────────────────────────────────────────
-      if (index >= 1 && answer == 'No') {
-        // Auto-navigate to the first relevant attribute page (or submit if none)
-        _navigateToAttributes();
         return;
       }
 
-      // ───────────────────────────────────────────────────────────────
-      // All questions answered → only proceed if we haven't already navigated
-      // (this mainly catches the all-Yes case)
-      // ───────────────────────────────────────────────────────────────
-      final bool allAnswered = selectedAnswers.every((e) => e != null);
-
-      if (allAnswered) {
-        // If we reach here → either all Yes, or some No but didn't trigger auto-nav yet
-        // (the No cases for 2-4 should have already navigated above)
-        _navigateToAttributes();
+      if (index >= 1 && answer == 'No') {
+        if (!_hasNavigated) {
+          _hasNavigated = true;
+          _navigateToAttributes();
+        }
+        return;
       }
 
-      // If not all answered yet → just update UI (Next button will appear only when appropriate)
+      final bool allAnswered = selectedAnswers.every((e) => e != null);
+
+      if (allAnswered && !_hasNavigated) {
+        _hasNavigated = true;
+
+        if (qaQuestions.length == 3) {
+          _navigateToAttributes(); // Auto move for 3 questions
+        }
+        // For 4 questions → Next button will appear (existing flow)
+      }
     });
   }
 
   Future<void> _navigateToAttributes() async {
+    _hasNavigated = false;
     // Reset selections and revealed attributes for fresh start
     setState(() {
       selectedSingleOptions.clear();
@@ -125,22 +123,15 @@ class _SellQAScreenState extends State<SellQAScreen> {
       });
       _submitted = false;
     });
-
     // Fetch attributes based on current Yes answers
     await SellGadgetsController.to.getAttributes(yesAnswersId);
-
     if (!mounted) return;
-
     final c = SellGadgetsController.to;
-
     // Find the first page that has attributes
     int targetPage = 1;
-
     // We **do NOT** skip to submit if earlier groups are empty
     // We only submit if **ALL** relevant groups are empty
-
     bool hasAnyAttributes = false;
-
     if (!(c.groupTwoAttributeData.value.data?.isEmpty ?? true)) {
       hasAnyAttributes = true;
     } else if (!(c.groupThreeAttributeData.value.data?.isEmpty ?? true)) {
@@ -153,20 +144,17 @@ class _SellQAScreenState extends State<SellQAScreen> {
       targetPage = 4;
       hasAnyAttributes = true;
     }
-
     if (!hasAnyAttributes) {
       // Really no attributes at all → now we submit
       SellGadgetsController.to.submitEvaluation(qaAnswers, fieldAnswers);
       return;
     }
-
     // There is at least one group with attributes → animate to it
     _pageController.animateToPage(
       targetPage,
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeInOut,
     );
-
     setState(() {
       _currentPage = targetPage;
       _progressValue = 0.25 + (targetPage * 0.15);
@@ -213,15 +201,20 @@ class _SellQAScreenState extends State<SellQAScreen> {
 
   Widget _buildBottomNavigation() {
     if (_currentPage == 0) {
-      final bool allAnswered = selectedAnswers.every((answer) => answer != null);
+      final bool allAnswered = selectedAnswers.every(
+        (answer) => answer != null,
+      );
       if (!allAnswered) {
         return const SizedBox.shrink();
       }
 
-      // Only show Next button when ALL are Yes
-      // (because any No on 2,3,4 already triggered auto navigation)
-      final bool allYes = selectedAnswers.every((e) => e == 'Yes');
+      // For 3 questions → No need to show Next button (auto navigate)
+      if (qaQuestions.length == 3) {
+        return const SizedBox.shrink();
+      }
 
+      // For 4 questions → Show Next only if all Yes
+      final bool allYes = selectedAnswers.every((e) => e == 'Yes');
       if (!allYes) {
         return const SizedBox.shrink();
       }
@@ -261,7 +254,9 @@ class _SellQAScreenState extends State<SellQAScreen> {
             final String key = lastAttr.productFieldId.toString();
 
             // Check if user has selected any option for the current (last revealed) attribute
-            showNextButton = selectedSingleOptions[key] != null && selectedSingleOptions[key]!.isNotEmpty;
+            showNextButton =
+                selectedSingleOptions[key] != null &&
+                selectedSingleOptions[key]!.isNotEmpty;
           }
         }
       }
@@ -604,8 +599,8 @@ class _SellQAScreenState extends State<SellQAScreen> {
 
         if (qaQuestions.isEmpty && data != null) {
           qaQuestions = List.from(data);
+          _initializeAnswers(data.length); // ← Important
         }
-
         if (SellGadgetsController.to.isLoading.value) {
           return const CommonLoader();
         }
@@ -741,9 +736,10 @@ class _SellQAScreenState extends State<SellQAScreen> {
                             desc: q.description ?? '',
                             qNo: (i + 1).toString(),
                             index: i,
-                            isEnabled: isEnabled,           // ← NEW: conditional
+                            isEnabled: isEnabled, // ← NEW: conditional
                             selectedAnswer: selectedAnswers[i],
-                            onAnswerSelected: (ans) => _onAnswerSelected(i, ans, q.id ?? 0),
+                            onAnswerSelected: (ans) =>
+                                _onAnswerSelected(i, ans, q.id ?? 0),
                           );
                         }),
                       ),
