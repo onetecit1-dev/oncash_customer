@@ -40,6 +40,20 @@ class _SummaryScreenState extends State<SummaryScreen> {
     );
   }
 
+  /// Back goes to the variant page that's already in the stack. Opening a new
+  /// one (as before) made Back bounce between this page and the variant page.
+  void _goBackToVariant() {
+    var found = false;
+    Get.until((route) {
+      if (route.settings.name == '/sell_variant') {
+        found = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+    if (!found) Get.toNamed('/sell_variant');
+  }
+
   void _onReEvaluate() {
     appLog("Re-evaluate tapped");
     SellGadgetsController.to.getModelVariant(
@@ -56,9 +70,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
-        if (!didPop) {
-          Get.toNamed('/sell_variant');
-        }
+        if (!didPop) _goBackToVariant();
       },
       child: Obx(() {
         final controller = SellGadgetsController.to;
@@ -70,9 +82,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
             title: "Sell Now",
             centerTitle: true,
             leadingIcon: IconButton(
-              onPressed: () {
-                Get.toNamed('/sell_variant');
-              },
+              onPressed: _goBackToVariant,
               icon: const Icon(Icons.chevron_left),
             ),
           ),

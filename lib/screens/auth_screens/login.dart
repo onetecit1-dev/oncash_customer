@@ -60,16 +60,10 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
             otpInteractor: _otpInteractor,
             onCodeReceive: (code) {
               if (_isOtpSent && code.isNotEmpty && mounted) {
+                // Fill in the OTP only; the user taps "Verify & Continue".
                 setState(() {
-                  _otpController.text = code;
+                  _otpField.text = code;
                 });
-
-                // Auto verify after OTP is received
-                if (code.length == 4) {
-                  Future.delayed(const Duration(milliseconds: 500), () {
-                    if (mounted) _verifyOtp();
-                  });
-                }
               }
             },
           )..startListenUserConsent((message) {
@@ -128,8 +122,12 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
     }
   }
 
+  /// The OTP box on screen: the SMS-autofill controller when it started,
+  /// otherwise the plain one.
+  TextEditingController get _otpField => _otpTextController ?? _otpController;
+
   void _verifyOtp() async {
-    String otp = _otpController.text.trim();
+    String otp = _otpField.text.trim();
     if (otp.length != 4) {
       Get.snackbar("Error", "Please enter the 4-digit OTP");
       return;
@@ -243,7 +241,7 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
             ] else ...[
               // OTP Input with AutoFill
               TextField(
-                controller: _otpTextController ?? _otpController,
+                controller: _otpField,
                 focusNode: _otpFocusNode,
                 keyboardType: TextInputType.number,
                 maxLength: 4,
