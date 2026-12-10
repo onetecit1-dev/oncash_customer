@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
 class SellModelOrSeries extends StatefulWidget {
@@ -10,7 +9,6 @@ class SellModelOrSeries extends StatefulWidget {
 
 class _SellModelOrSeriesState extends State<SellModelOrSeries> {
   final ScrollController _seriesScrollController = ScrollController();
-  bool _hasScrolledOnce = false;
 
   late final TextEditingController _searchController;
 
@@ -19,15 +17,8 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
     super.initState();
     _searchController = TextEditingController();
 
+    // Series chips start at the beginning so the first chip is never cut off.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_hasScrolledOnce && _seriesScrollController.hasClients) {
-        _seriesScrollController.animateTo(
-          _seriesScrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.easeInOut,
-        );
-        _hasScrolledOnce = true;
-      }
       _searchController.addListener(_onSearchChanged);
     });
   }
@@ -50,8 +41,7 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
     } else {
       final currentModels = SellGadgetsController.to.filteredModels;
       final filtered = currentModels
-          .where((model) =>
-          (model.title ?? '').toLowerCase().contains(query))
+          .where((model) => (model.title ?? '').toLowerCase().contains(query))
           .toList();
 
       SellGadgetsController.to.filteredModels.assignAll(filtered);
@@ -72,7 +62,7 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
 
     return Scaffold(
       appBar: CommonAppBar(
-        title:  "Select your Series & model to sell",
+        title: "Select Your Model",
         leadingIcon: const Icon(Icons.chevron_left),
       ),
       body: Obx(() {
@@ -86,7 +76,7 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
             SellGadgetsController.to.selectedSeriesId.value;
 
         if (filteredModels.isEmpty && seriesList.isEmpty) {
-          return const Center(child: CommonText("No Model"));
+          return const Center(child: CommonText("No models available"));
         }
 
         return Column(
@@ -120,10 +110,10 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
                             _searchController.clear();
                           },
                           child: Container(
-                            margin: const EdgeInsets.only(right: 12),
+                            margin: const EdgeInsets.only(right: 10),
+                            alignment: Alignment.center,
                             padding: EdgeInsets.symmetric(
                               horizontal: 14 * paddingScale,
-                              vertical: 10,
                             ),
                             decoration: BoxDecoration(
                               color: selectedSeriesId == 0
@@ -161,20 +151,19 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
                             itemCount: seriesList.length,
                             itemBuilder: (context, index) {
                               final series = seriesList[index];
-                              final isSelected =
-                                  selectedSeriesId == series.id;
+                              final isSelected = selectedSeriesId == series.id;
 
                               return GestureDetector(
                                 onTap: () {
-                                  SellGadgetsController.to
-                                      .filterModelsBySeries(
-                                      series.id ?? 0);
+                                  SellGadgetsController.to.filterModelsBySeries(
+                                    series.id ?? 0,
+                                  );
                                   _searchController.clear();
                                 },
                                 child: Container(
+                                  alignment: Alignment.center,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: 14 * paddingScale,
-                                    vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
@@ -205,8 +194,8 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
                                 ),
                               );
                             },
-                            separatorBuilder: (_, __) =>
-                            const SizedBox(width: 10),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 10),
                           ),
                         ),
                       ],
@@ -220,9 +209,7 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
             Expanded(
               child: GridView.builder(
                 physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.symmetric(
-                  horizontal: screenWidth * 0.04,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
                 itemCount: filteredModels.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: gridCount,
@@ -236,11 +223,12 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
                   return GestureDetector(
                     onTap: () {
                       FocusScope.of(context).unfocus();
-                      SellGadgetsController.to
-                          .getModelVariant(category?.id ?? 0);
+                      SellGadgetsController.to.getModelVariant(
+                        category.id ?? 0,
+                      );
                     },
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         Container(
                           decoration: BoxDecoration(
@@ -250,15 +238,14 @@ class _SellModelOrSeriesState extends State<SellModelOrSeries> {
                               BoxShadow(
                                 offset: const Offset(0, 4),
                                 blurRadius: 12,
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                               ),
                             ],
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 8),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             child: CustomNetworkImage(
-                              imageUrl: category?.modelImg ?? '',
+                              imageUrl: category.modelImg ?? '',
                               height: isTablet
                                   ? screenHeight * 0.10
                                   : screenHeight * 0.12,

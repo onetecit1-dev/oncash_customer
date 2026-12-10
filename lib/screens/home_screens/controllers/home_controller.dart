@@ -7,10 +7,10 @@ import 'package:oncash_customer/utils/common_import.dart';
 class HomeController extends GetxController {
   static HomeController get to => Get.put(HomeController());
   Position? currentPosition;
-  Rx<String> currentLocation = "Location Fetching...".obs;
+  Rx<String> currentLocation = "Fetching location...".obs;
   final searchController = TextEditingController();
   RxList<String> homeList = <String>[
-    "DoorStep Pickup",
+    "Doorstep Pickup",
     "Reasonable Offer",
     "Instant Cash",
   ].obs;
@@ -65,7 +65,7 @@ class HomeController extends GetxController {
         currentLocation.value = "Failed to get location.";
       }
     } catch (e) {
-      debugPrint("Location Error: $e");
+      appLog("Location Error: $e");
       currentLocation.value = "Failed to get location.";
     }
   }
@@ -73,11 +73,13 @@ class HomeController extends GetxController {
   Future<Position?> getCurrentLatLong() async {
     try {
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
       return position;
     } catch (e) {
-      debugPrint("Get Position Error: $e");
+      appLog("Get Position Error: $e");
       return null;
     }
   }
@@ -98,7 +100,7 @@ class HomeController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("Get Categories Error: $e");
+      appLog("Get Categories Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -118,33 +120,38 @@ class HomeController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("Get Brands Error: $e");
+      appLog("Get Brands Error: $e");
     } finally {
       isLoading.value = false;
     }
   }
 
-  Future<void> handleLogin(phone) async {
+  /// Sends an OTP. Returns true when the server accepted the request.
+  Future<bool> handleLogin(String phone) async {
     try {
       isLoading.value = true;
       final response = await ApiService.get("${ApiUrl.login}?phone=$phone");
 
       if (response != null && response['success'] == true) {
-        Get.snackbar("Success", response['success'] ?? "OTP Sent");
+        Get.snackbar("OTP Sent", "We have sent an OTP to +91 $phone.");
+        return true;
       } else {
-        final String errorMessage = response is Map<String, dynamic>
-            ? (response['message'] ?? "Failed to send OTP")
+        final String errorMessage = response is Map
+            ? (response['message']?.toString() ?? "Failed to send OTP")
             : "Invalid response from server";
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("Handle Login Error: $e");
+      appLog("Handle Login Error: $e");
+      Get.snackbar("Error", "Could not send the OTP. Please try again.");
     } finally {
       isLoading.value = false;
     }
+    return false;
   }
 
-  Future<void> verifyOtp(String phone, String otp) async {
+  /// Returns true only when the OTP is correct and the session is saved.
+  Future<bool> verifyOtp(String phone, String otp) async {
     try {
       isLoading.value = true;
 
@@ -163,22 +170,32 @@ class HomeController extends GetxController {
           // Fetch Name from Third Party API
           await _fetchNameFromMobile(phone);
 
-          debugPrint("OTP Verified | Name: ${SessionStorage.name}");
+          appLog("OTP Verified | Name: ${SessionStorage.name}");
           updateFCM();
+          return true;
         } else {
           Get.snackbar(
             "Error",
-            "Login successful but token missing",
+            "Login failed. Please try again.",
             backgroundColor: Colors.red,
           );
         }
       } else {
+        final message = response is Map
+            ? response['message']?.toString()
+            : null;
+        Get.snackbar(
+          "Invalid OTP",
+          message ?? "The OTP you entered is incorrect. Please try again.",
+        );
       }
     } catch (e) {
-      debugPrint("Verify OTP Error: $e");
+      appLog("Verify OTP Error: $e");
+      Get.snackbar("Error", "Could not verify the OTP. Please try again.");
     } finally {
       isLoading.value = false;
     }
+    return false;
   }
 
   // Global variable to store DeepVue Access Token
@@ -197,22 +214,22 @@ class HomeController extends GetxController {
         },
       );
 
-      print("Access Token Status: ${response.statusCode}");
-      print("Access Token Response: ${response.body}");
+      appLog("Access Token Status: ${response.statusCode}");
+      appLog("Access Token Response: ${response.body}");
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
 
         if (data['access_token'] != null) {
           accessDeepVueToken = data['access_token'].toString();
-          print("✅ DeepVue Access Token Saved Successfully");
+          appLog("✅ DeepVue Access Token Saved Successfully");
           return accessDeepVueToken;
         }
       } else {
-        print("❌ Failed to get access token: ${response.body}");
+        appLog("❌ Failed to get access token: ${response.body}");
       }
     } catch (e) {
-      print("Access Token Error: $e");
+      appLog("Access Token Error: $e");
     }
     return null;
   }
@@ -238,7 +255,7 @@ class HomeController extends GetxController {
       final String url =
           "$deepViewBaseUrl/v1/mobile-intelligence/mobile-to-name?mobile_number=$phone";
 
-      print("Calling Name API: $url");
+      appLog("Calling Name API: $url");
 
       final response = await http.get(
         Uri.parse(url),
@@ -249,8 +266,8 @@ class HomeController extends GetxController {
         },
       );
 
-      print("Name API Status: ${response.statusCode}");
-      print("Name API Response: ${response.body}");
+      appLog("Name API Status: ${response.statusCode}");
+      appLog("Name API Response: ${response.body}");
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
@@ -259,15 +276,15 @@ class HomeController extends GetxController {
           final String name = data['data']['name']?.toString().trim() ?? "User";
 
           await SessionStorage.saveName(name: name);
-          debugPrint("✅ Name fetched successfully: $name");
+          appLog("✅ Name fetched successfully: $name");
           return;
         }
       }
 
-      debugPrint("❌ Name API failed with status: ${response.statusCode}");
+      appLog("❌ Name API failed with status: ${response.statusCode}");
       await SessionStorage.saveName(name: "User");
     } catch (e) {
-      debugPrint("Name Fetch Error: $e");
+      appLog("Name Fetch Error: $e");
       await SessionStorage.saveName(name: "User");
     } finally {
       isLoading.value = false;
@@ -278,12 +295,12 @@ class HomeController extends GetxController {
     try {
       isLoading.value = true;
       final body = {"firebase_token": SessionStorage.fcmToken};
-      debugPrint(
+      appLog(
         "📡 Sending FCM/APNS token to backend ---- ${SessionStorage.fcmToken}",
       );
       final response = await ApiService.postWithToken(ApiUrl.updateFCM, body);
       if (response['success'] == true) {
-        debugPrint("✅ FCM token updated successfully");
+        appLog("✅ FCM token updated successfully");
       }
       // else {
       //   if(response['message'] == 'Invalid or expired token'){
@@ -292,7 +309,7 @@ class HomeController extends GetxController {
       //   }
       // }
     } catch (e) {
-      debugPrint("❌ FCM Error: $e");
+      appLog("❌ FCM Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -302,7 +319,7 @@ class HomeController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.getWithToken(ApiUrl.notification);
-      debugPrint("Response body: $response");
+      appLog("Response body: $response");
       if (response['success'] == true) {
         notification = NotificationResponseModel.fromJson(response);
         isLoading.value = false;
@@ -313,7 +330,7 @@ class HomeController extends GetxController {
         }
       }
     } catch (e) {
-      debugPrint("List -----  $e");
+      appLog("List -----  $e");
     } finally {
       isLoading.value = false;
     }

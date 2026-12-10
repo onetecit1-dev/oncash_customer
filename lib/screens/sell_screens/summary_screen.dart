@@ -41,7 +41,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
   }
 
   void _onReEvaluate() {
-    print("Re-evaluate tapped");
+    appLog("Re-evaluate tapped");
     SellGadgetsController.to.getModelVariant(
       SellGadgetsController.to.selectedModelId.value,
     );
@@ -55,7 +55,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
           Get.toNamed('/sell_variant');
         }
@@ -92,7 +92,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                         offset: const Offset(0, 4),
                         blurRadius: 12,
                         spreadRadius: 0,
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                       ),
                     ],
                   ),
@@ -124,10 +124,22 @@ class _SummaryScreenState extends State<SummaryScreen> {
                           color: AppColors.blackColor,
                           fontWeight: FontWeight.w500,
                         ),
+                        if (controller.selectedCapacityValue.value
+                            .trim()
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          CommonText(
+                            "Storage: ${SellGadgetsController.formatStorage(controller.selectedCapacityValue.value)}",
+                            fontSize: screenHeight * 0.014,
+                            color: AppColors.textGrey,
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
-                            color: AppColors.primaryColor.withOpacity(0.1),
+                            color: AppColors.primaryColor.withValues(
+                              alpha: 0.1,
+                            ),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           padding: const EdgeInsets.symmetric(
@@ -135,7 +147,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                             vertical: 6,
                           ),
                           child: CommonText(
-                            "Instant Cash offer",
+                            "Instant Cash Offer",
                             fontSize: screenHeight * 0.012,
                             color: AppColors.primaryColor,
                             fontWeight: FontWeight.w700,
@@ -151,7 +163,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
                         const SizedBox(height: 4),
                         CommonText(
                           _isLoggedIn
-                              ? "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}"
+                              ? formatRupees(
+                                  controller
+                                      .summaryResponseModel
+                                      .data
+                                      ?.finalPrice,
+                                )
                               : "XXXXXX",
                           fontSize: screenHeight * 0.028,
                           color: AppColors.primaryColor,
@@ -227,7 +244,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     radius: const Radius.circular(16),
                     dashPattern: const [10, 3],
                     strokeWidth: 1.2,
-                    color: AppColors.blackColor.withOpacity(0.5),
+                    color: AppColors.blackColor.withValues(alpha: 0.5),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
@@ -237,7 +254,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             const CommonText(
-                              "APPLY PROMO CODE",
+                              "Apply Promo Code",
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),
@@ -344,14 +361,16 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 buildPriceRow(
                   screenWidth,
                   "Device Value",
-                  "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}",
+                  formatRupees(
+                    controller.summaryResponseModel.data?.finalPrice,
+                  ),
                 ),
                 buildPriceRow(screenWidth, "Pickup Charges", "₹0"),
                 buildPriceRow(
                   screenWidth,
                   "Promotional Offer",
                   hasPromo
-                      ? "${int.parse(controller.promotionalOffer.value.toStringAsFixed(0))}"
+                      ? "- ${formatRupees(controller.promotionalOffer.value)}"
                       : "₹0",
                 ),
                 Row(
@@ -364,8 +383,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     ),
                     CommonText(
                       hasPromo
-                          ? "₹${int.parse(controller.promotionalTotalAmount.value.toStringAsFixed(0))}"
-                          : "₹${controller.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? ''}",
+                          ? formatRupees(
+                              controller.promotionalTotalAmount.value,
+                            )
+                          : formatRupees(
+                              controller.summaryResponseModel.data?.finalPrice,
+                            ),
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryColor,
                       fontSize: screenWidth * 0.042,
@@ -415,7 +438,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
             CommonText(
               title,
               fontWeight: FontWeight.w500,
-              color: AppColors.blackColor.withOpacity(0.7),
+              color: AppColors.blackColor.withValues(alpha: 0.7),
               fontSize: screenWidth * 0.036,
             ),
             CommonText(

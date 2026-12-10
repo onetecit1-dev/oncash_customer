@@ -4,9 +4,11 @@
 
 import 'dart:convert';
 
-OrderDetailResponseModel orderDetailResponseModelFromJson(String str) => OrderDetailResponseModel.fromJson(json.decode(str));
+OrderDetailResponseModel orderDetailResponseModelFromJson(String str) =>
+    OrderDetailResponseModel.fromJson(json.decode(str));
 
-String orderDetailResponseModelToJson(OrderDetailResponseModel data) => json.encode(data.toJson());
+String orderDetailResponseModelToJson(OrderDetailResponseModel data) =>
+    json.encode(data.toJson());
 
 class OrderDetailResponseModel {
   bool? success;
@@ -47,34 +49,42 @@ class OrderDetailResponseModel {
     String? shippingPickupTime,
     Address? address,
     List<Item>? items,
-  }) =>
-      OrderDetailResponseModel(
-        success: success ?? this.success,
-        orderId: orderId ?? this.orderId,
-        status: status ?? this.status,
-        paymentMethod: paymentMethod ?? this.paymentMethod,
-        bankDetails: bankDetails ?? this.bankDetails,
-        promocode: promocode ?? this.promocode,
-        promocodeAmt: promocodeAmt ?? this.promocodeAmt,
-        shippingPickupDate: shippingPickupDate ?? this.shippingPickupDate,
-        shippingPickupTime: shippingPickupTime ?? this.shippingPickupTime,
-        address: address ?? this.address,
-        items: items ?? this.items,
-      );
-
-  factory OrderDetailResponseModel.fromJson(Map<String, dynamic> json) => OrderDetailResponseModel(
-    success: json["success"],
-    orderId: json["order_id"],
-    status: json["status"],
-    paymentMethod: json["payment_method"],
-    bankDetails: json["bank_details"] == null ? null : BankDetails.fromJson(json["bank_details"]),
-    promocode: json["promocode"],
-    promocodeAmt: json["promocode_amt"],
-    shippingPickupDate: json["shipping_pickup_date"] == null ? null : DateTime.parse(json["shipping_pickup_date"]),
-    shippingPickupTime: json["shipping_pickup_time"],
-    address: json["address"] == null ? null : Address.fromJson(json["address"]),
-    items: json["items"] == null ? [] : List<Item>.from(json["items"]!.map((x) => Item.fromJson(x))),
+  }) => OrderDetailResponseModel(
+    success: success ?? this.success,
+    orderId: orderId ?? this.orderId,
+    status: status ?? this.status,
+    paymentMethod: paymentMethod ?? this.paymentMethod,
+    bankDetails: bankDetails ?? this.bankDetails,
+    promocode: promocode ?? this.promocode,
+    promocodeAmt: promocodeAmt ?? this.promocodeAmt,
+    shippingPickupDate: shippingPickupDate ?? this.shippingPickupDate,
+    shippingPickupTime: shippingPickupTime ?? this.shippingPickupTime,
+    address: address ?? this.address,
+    items: items ?? this.items,
   );
+
+  factory OrderDetailResponseModel.fromJson(Map<String, dynamic> json) =>
+      OrderDetailResponseModel(
+        success: json["success"],
+        orderId: json["order_id"],
+        status: json["status"],
+        paymentMethod: json["payment_method"],
+        bankDetails: json["bank_details"] == null
+            ? null
+            : BankDetails.fromJson(json["bank_details"]),
+        promocode: json["promocode"],
+        promocodeAmt: json["promocode_amt"],
+        shippingPickupDate: json["shipping_pickup_date"] == null
+            ? null
+            : DateTime.parse(json["shipping_pickup_date"]),
+        shippingPickupTime: json["shipping_pickup_time"],
+        address: json["address"] == null
+            ? null
+            : Address.fromJson(json["address"]),
+        items: json["items"] == null
+            ? []
+            : List<Item>.from(json["items"]!.map((x) => Item.fromJson(x))),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
@@ -84,10 +94,13 @@ class OrderDetailResponseModel {
     "bank_details": bankDetails?.toJson(),
     "promocode": promocode,
     "promocode_amt": promocodeAmt,
-    "shipping_pickup_date": "${shippingPickupDate!.year.toString().padLeft(4, '0')}-${shippingPickupDate!.month.toString().padLeft(2, '0')}-${shippingPickupDate!.day.toString().padLeft(2, '0')}",
+    "shipping_pickup_date":
+        "${shippingPickupDate!.year.toString().padLeft(4, '0')}-${shippingPickupDate!.month.toString().padLeft(2, '0')}-${shippingPickupDate!.day.toString().padLeft(2, '0')}",
     "shipping_pickup_time": shippingPickupTime,
     "address": address?.toJson(),
-    "items": items == null ? [] : List<dynamic>.from(items!.map((x) => x.toJson())),
+    "items": items == null
+        ? []
+        : List<dynamic>.from(items!.map((x) => x.toJson())),
   };
 }
 
@@ -124,18 +137,17 @@ class Address {
     String? state,
     String? pincode,
     String? address,
-  }) =>
-      Address(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        mobileNo: mobileNo ?? this.mobileNo,
-        alternateMobNo: alternateMobNo ?? this.alternateMobNo,
-        landmark: landmark ?? this.landmark,
-        addressType: addressType ?? this.addressType,
-        state: state ?? this.state,
-        pincode: pincode ?? this.pincode,
-        address: address ?? this.address,
-      );
+  }) => Address(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    mobileNo: mobileNo ?? this.mobileNo,
+    alternateMobNo: alternateMobNo ?? this.alternateMobNo,
+    landmark: landmark ?? this.landmark,
+    addressType: addressType ?? this.addressType,
+    state: state ?? this.state,
+    pincode: pincode ?? this.pincode,
+    address: address ?? this.address,
+  );
 
   factory Address.fromJson(Map<String, dynamic> json) => Address(
     id: json["id"],
@@ -183,14 +195,13 @@ class BankDetails {
     dynamic accountHolderName,
     dynamic accountNumber,
     dynamic ifscCode,
-  }) =>
-      BankDetails(
-        bankName: bankName ?? this.bankName,
-        upiId: upiId ?? this.upiId,
-        accountHolderName: accountHolderName ?? this.accountHolderName,
-        accountNumber: accountNumber ?? this.accountNumber,
-        ifscCode: ifscCode ?? this.ifscCode,
-      );
+  }) => BankDetails(
+    bankName: bankName ?? this.bankName,
+    upiId: upiId ?? this.upiId,
+    accountHolderName: accountHolderName ?? this.accountHolderName,
+    accountNumber: accountNumber ?? this.accountNumber,
+    ifscCode: ifscCode ?? this.ifscCode,
+  );
 
   factory BankDetails.fromJson(Map<String, dynamic> json) => BankDetails(
     bankName: json["bank_name"],
@@ -281,31 +292,30 @@ class Item {
     String? sefUrl,
     String? modelTitle,
     String? modelImg,
-  }) =>
-      Item(
-        orderItemId: orderItemId ?? this.orderItemId,
-        orderId: orderId ?? this.orderId,
-        itemName: itemName ?? this.itemName,
-        price: price ?? this.price,
-        quantityPrice: quantityPrice ?? this.quantityPrice,
-        quantity: quantity ?? this.quantity,
-        capacity: capacity ?? this.capacity,
-        orderStatus: orderStatus ?? this.orderStatus,
-        paymentMethod: paymentMethod ?? this.paymentMethod,
-        bankName: bankName ?? this.bankName,
-        upiId: upiId ?? this.upiId,
-        accountHolderName: accountHolderName ?? this.accountHolderName,
-        ifscCode: ifscCode ?? this.ifscCode,
-        accountNumber: accountNumber ?? this.accountNumber,
-        promocode: promocode ?? this.promocode,
-        promocodeAmt: promocodeAmt ?? this.promocodeAmt,
-        shippingPickupDate: shippingPickupDate ?? this.shippingPickupDate,
-        shippingPickupTime: shippingPickupTime ?? this.shippingPickupTime,
-        addressId: addressId ?? this.addressId,
-        sefUrl: sefUrl ?? this.sefUrl,
-        modelTitle: modelTitle ?? this.modelTitle,
-        modelImg: modelImg ?? this.modelImg,
-      );
+  }) => Item(
+    orderItemId: orderItemId ?? this.orderItemId,
+    orderId: orderId ?? this.orderId,
+    itemName: itemName ?? this.itemName,
+    price: price ?? this.price,
+    quantityPrice: quantityPrice ?? this.quantityPrice,
+    quantity: quantity ?? this.quantity,
+    capacity: capacity ?? this.capacity,
+    orderStatus: orderStatus ?? this.orderStatus,
+    paymentMethod: paymentMethod ?? this.paymentMethod,
+    bankName: bankName ?? this.bankName,
+    upiId: upiId ?? this.upiId,
+    accountHolderName: accountHolderName ?? this.accountHolderName,
+    ifscCode: ifscCode ?? this.ifscCode,
+    accountNumber: accountNumber ?? this.accountNumber,
+    promocode: promocode ?? this.promocode,
+    promocodeAmt: promocodeAmt ?? this.promocodeAmt,
+    shippingPickupDate: shippingPickupDate ?? this.shippingPickupDate,
+    shippingPickupTime: shippingPickupTime ?? this.shippingPickupTime,
+    addressId: addressId ?? this.addressId,
+    sefUrl: sefUrl ?? this.sefUrl,
+    modelTitle: modelTitle ?? this.modelTitle,
+    modelImg: modelImg ?? this.modelImg,
+  );
 
   factory Item.fromJson(Map<String, dynamic> json) => Item(
     orderItemId: json["order_item_id"],
@@ -324,7 +334,9 @@ class Item {
     accountNumber: json["account_number"],
     promocode: json["promocode"],
     promocodeAmt: json["promocode_amt"],
-    shippingPickupDate: json["shipping_pickup_date"] == null ? null : DateTime.parse(json["shipping_pickup_date"]),
+    shippingPickupDate: json["shipping_pickup_date"] == null
+        ? null
+        : DateTime.parse(json["shipping_pickup_date"]),
     shippingPickupTime: json["shipping_pickup_time"],
     addressId: json["address_id"],
     sefUrl: json["sef_url"],
@@ -349,7 +361,8 @@ class Item {
     "account_number": accountNumber,
     "promocode": promocode,
     "promocode_amt": promocodeAmt,
-    "shipping_pickup_date": "${shippingPickupDate!.year.toString().padLeft(4, '0')}-${shippingPickupDate!.month.toString().padLeft(2, '0')}-${shippingPickupDate!.day.toString().padLeft(2, '0')}",
+    "shipping_pickup_date":
+        "${shippingPickupDate!.year.toString().padLeft(4, '0')}-${shippingPickupDate!.month.toString().padLeft(2, '0')}-${shippingPickupDate!.day.toString().padLeft(2, '0')}",
     "shipping_pickup_time": shippingPickupTime,
     "address_id": addressId,
     "sef_url": sefUrl,

@@ -4,42 +4,46 @@
 
 import 'dart:convert';
 
-AddressResponseModel addressResponseModelFromJson(String str) => AddressResponseModel.fromJson(json.decode(str));
+AddressResponseModel addressResponseModelFromJson(String str) =>
+    AddressResponseModel.fromJson(json.decode(str));
 
-String addressResponseModelToJson(AddressResponseModel data) => json.encode(data.toJson());
+String addressResponseModelToJson(AddressResponseModel data) =>
+    json.encode(data.toJson());
 
 class AddressResponseModel {
   bool? success;
   String? message;
   List<AddressData>? data;
 
-  AddressResponseModel({
-    this.success,
-    this.message,
-    this.data,
-  });
+  AddressResponseModel({this.success, this.message, this.data});
 
   AddressResponseModel copyWith({
     bool? success,
     String? message,
     List<AddressData>? data,
-  }) =>
-      AddressResponseModel(
-        success: success ?? this.success,
-        message: message ?? this.message,
-        data: data ?? this.data,
-      );
-
-  factory AddressResponseModel.fromJson(Map<String, dynamic> json) => AddressResponseModel(
-    success: json["success"],
-    message: json["message"],
-    data: json["data"] == null ? [] : List<AddressData>.from(json["data"]!.map((x) => AddressData.fromJson(x))),
+  }) => AddressResponseModel(
+    success: success ?? this.success,
+    message: message ?? this.message,
+    data: data ?? this.data,
   );
+
+  factory AddressResponseModel.fromJson(Map<String, dynamic> json) =>
+      AddressResponseModel(
+        success: json["success"],
+        message: json["message"],
+        data: json["data"] == null
+            ? []
+            : List<AddressData>.from(
+                json["data"]!.map((x) => AddressData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
     "message": message,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -82,20 +86,19 @@ class AddressData {
     String? pincode,
     String? createdAt,
     String? isDefault,
-  }) =>
-      AddressData(
-        id: id ?? this.id,
-        addressType: addressType ?? this.addressType,
-        name: name ?? this.name,
-        mobileNo: mobileNo ?? this.mobileNo,
-        alternateMobNo: alternateMobNo ?? this.alternateMobNo,
-        address: address ?? this.address,
-        landmark: landmark ?? this.landmark,
-        state: state ?? this.state,
-        pincode: pincode ?? this.pincode,
-        createdAt: createdAt ?? this.createdAt,
-        isDefault: isDefault ?? this.isDefault,
-      );
+  }) => AddressData(
+    id: id ?? this.id,
+    addressType: addressType ?? this.addressType,
+    name: name ?? this.name,
+    mobileNo: mobileNo ?? this.mobileNo,
+    alternateMobNo: alternateMobNo ?? this.alternateMobNo,
+    address: address ?? this.address,
+    landmark: landmark ?? this.landmark,
+    state: state ?? this.state,
+    pincode: pincode ?? this.pincode,
+    createdAt: createdAt ?? this.createdAt,
+    isDefault: isDefault ?? this.isDefault,
+  );
 
   factory AddressData.fromJson(Map<String, dynamic> json) => AddressData(
     id: json["id"],
@@ -122,49 +125,50 @@ class AddressData {
     "state": state,
     "pincode": pincode,
     "created_at": createdAt,
-    'is_default' : isDefault
+    'is_default': isDefault,
   };
 }
 
+PaymentResponseModel paymentResponseModelFromJson(String str) =>
+    PaymentResponseModel.fromJson(json.decode(str));
 
-
-
-PaymentResponseModel paymentResponseModelFromJson(String str) => PaymentResponseModel.fromJson(json.decode(str));
-
-String paymentResponseModelToJson(PaymentResponseModel data) => json.encode(data.toJson());
+String paymentResponseModelToJson(PaymentResponseModel data) =>
+    json.encode(data.toJson());
 
 class PaymentResponseModel {
   bool? success;
   String? message;
   List<PaymentData>? data;
 
-  PaymentResponseModel({
-    this.success,
-    this.message,
-    this.data,
-  });
+  PaymentResponseModel({this.success, this.message, this.data});
 
   PaymentResponseModel copyWith({
     bool? success,
     String? message,
     List<PaymentData>? data,
-  }) =>
-      PaymentResponseModel(
-        success: success ?? this.success,
-        message: message ?? this.message,
-        data: data ?? this.data,
-      );
-
-  factory PaymentResponseModel.fromJson(Map<String, dynamic> json) => PaymentResponseModel(
-    success: json["success"],
-    message: json["message"],
-    data: json["data"] == null ? [] : List<PaymentData>.from(json["data"]!.map((x) => PaymentData.fromJson(x))),
+  }) => PaymentResponseModel(
+    success: success ?? this.success,
+    message: message ?? this.message,
+    data: data ?? this.data,
   );
+
+  factory PaymentResponseModel.fromJson(Map<String, dynamic> json) =>
+      PaymentResponseModel(
+        success: json["success"],
+        message: json["message"],
+        data: json["data"] == null
+            ? []
+            : List<PaymentData>.from(
+                json["data"]!.map((x) => PaymentData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
     "message": message,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -201,18 +205,17 @@ class PaymentData {
     dynamic ifscCode,
     String? isDefault,
     String? createdAt,
-  }) =>
-      PaymentData(
-        id: id ?? this.id,
-        paymentType: paymentType ?? this.paymentType,
-        upiId: upiId ?? this.upiId,
-        accHolderName: accHolderName ?? this.accHolderName,
-        bankName: bankName ?? this.bankName,
-        accNo: accNo ?? this.accNo,
-        ifscCode: ifscCode ?? this.ifscCode,
-        isDefault: isDefault ?? this.isDefault,
-        createdAt: createdAt ?? this.createdAt,
-      );
+  }) => PaymentData(
+    id: id ?? this.id,
+    paymentType: paymentType ?? this.paymentType,
+    upiId: upiId ?? this.upiId,
+    accHolderName: accHolderName ?? this.accHolderName,
+    bankName: bankName ?? this.bankName,
+    accNo: accNo ?? this.accNo,
+    ifscCode: ifscCode ?? this.ifscCode,
+    isDefault: isDefault ?? this.isDefault,
+    createdAt: createdAt ?? this.createdAt,
+  );
 
   factory PaymentData.fromJson(Map<String, dynamic> json) => PaymentData(
     id: json["id"],

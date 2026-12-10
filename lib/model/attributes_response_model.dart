@@ -4,36 +4,41 @@
 
 import 'dart:convert';
 
-AttributesResponseModel attributesResponseModelFromJson(String str) => AttributesResponseModel.fromJson(json.decode(str));
+AttributesResponseModel attributesResponseModelFromJson(String str) =>
+    AttributesResponseModel.fromJson(json.decode(str));
 
-String attributesResponseModelToJson(AttributesResponseModel data) => json.encode(data.toJson());
+String attributesResponseModelToJson(AttributesResponseModel data) =>
+    json.encode(data.toJson());
 
 class AttributesResponseModel {
   final String? status;
   final List<AttributeData>? data;
 
-  AttributesResponseModel({
-    this.status,
-    this.data,
-  });
+  AttributesResponseModel({this.status, this.data});
 
   AttributesResponseModel copyWith({
     String? status,
     List<AttributeData>? data,
-  }) =>
-      AttributesResponseModel(
-        status: status ?? this.status,
-        data: data ?? this.data,
-      );
-
-  factory AttributesResponseModel.fromJson(Map<String, dynamic> json) => AttributesResponseModel(
-    status: json["status"],
-    data: json["data"] == null ? [] : List<AttributeData>.from(json["data"]!.map((x) => AttributeData.fromJson(x))),
+  }) => AttributesResponseModel(
+    status: status ?? this.status,
+    data: data ?? this.data,
   );
+
+  factory AttributesResponseModel.fromJson(Map<String, dynamic> json) =>
+      AttributesResponseModel(
+        status: json["status"],
+        data: json["data"] == null
+            ? []
+            : List<AttributeData>.from(
+                json["data"]!.map((x) => AttributeData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "status": status,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -79,21 +84,20 @@ class AttributeData {
     String? noQuestionValue,
     String? groupAttributes,
     List<Option>? options,
-  }) =>
-      AttributeData(
-        productFieldId: productFieldId ?? this.productFieldId,
-        name: name ?? this.name,
-        title: title ?? this.title,
-        inputType: inputType ?? this.inputType,
-        isRequired: isRequired ?? this.isRequired,
-        sortOrder: sortOrder ?? this.sortOrder,
-        questionNoId: questionNoId ?? this.questionNoId,
-        noQuestionOperator: noQuestionOperator ?? this.noQuestionOperator,
-        noQuestionType: noQuestionType ?? this.noQuestionType,
-        noQuestionValue: noQuestionValue ?? this.noQuestionValue,
-        groupAttributes: groupAttributes ?? this.groupAttributes,
-        options: options ?? this.options,
-      );
+  }) => AttributeData(
+    productFieldId: productFieldId ?? this.productFieldId,
+    name: name ?? this.name,
+    title: title ?? this.title,
+    inputType: inputType ?? this.inputType,
+    isRequired: isRequired ?? this.isRequired,
+    sortOrder: sortOrder ?? this.sortOrder,
+    questionNoId: questionNoId ?? this.questionNoId,
+    noQuestionOperator: noQuestionOperator ?? this.noQuestionOperator,
+    noQuestionType: noQuestionType ?? this.noQuestionType,
+    noQuestionValue: noQuestionValue ?? this.noQuestionValue,
+    groupAttributes: groupAttributes ?? this.groupAttributes,
+    options: options ?? this.options,
+  );
 
   factory AttributeData.fromJson(Map<String, dynamic> json) => AttributeData(
     productFieldId: json["product_field_id"],
@@ -107,7 +111,9 @@ class AttributeData {
     noQuestionType: json["no_question_type"],
     noQuestionValue: json["no_question_value"],
     groupAttributes: json["group_attributes"],
-    options: json["options"] == null ? [] : List<Option>.from(json["options"]!.map((x) => Option.fromJson(x))),
+    options: json["options"] == null
+        ? []
+        : List<Option>.from(json["options"]!.map((x) => Option.fromJson(x))),
   );
 
   Map<String, dynamic> toJson() => {
@@ -122,7 +128,9 @@ class AttributeData {
     "no_question_type": noQuestionType,
     "no_question_value": noQuestionValue,
     "group_attributes": groupAttributes,
-    "options": options == null ? [] : List<dynamic>.from(options!.map((x) => x.toJson())),
+    "options": options == null
+        ? []
+        : List<dynamic>.from(options!.map((x) => x.toJson())),
   };
 }
 
@@ -171,22 +179,21 @@ class Option {
     String? tooltip,
     String? icon,
     String? iconUrl,
-  }) =>
-      Option(
-        id: id ?? this.id,
-        label: label ?? this.label,
-        addSub: addSub ?? this.addSub,
-        priceType: priceType ?? this.priceType,
-        price: price ?? this.price,
-        isDefault: isDefault ?? this.isDefault,
-        forceZeroPrice: forceZeroPrice ?? this.forceZeroPrice,
-        forcePriceVal: forcePriceVal ?? this.forcePriceVal,
-        maximumPrice: maximumPrice ?? this.maximumPrice,
-        color: color ?? this.color,
-        tooltip: tooltip ?? this.tooltip,
-        icon: icon ?? this.icon,
-        iconUrl: iconUrl ?? this.iconUrl,
-      );
+  }) => Option(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    addSub: addSub ?? this.addSub,
+    priceType: priceType ?? this.priceType,
+    price: price ?? this.price,
+    isDefault: isDefault ?? this.isDefault,
+    forceZeroPrice: forceZeroPrice ?? this.forceZeroPrice,
+    forcePriceVal: forcePriceVal ?? this.forcePriceVal,
+    maximumPrice: maximumPrice ?? this.maximumPrice,
+    color: color ?? this.color,
+    tooltip: tooltip ?? this.tooltip,
+    icon: icon ?? this.icon,
+    iconUrl: iconUrl ?? this.iconUrl,
+  );
 
   factory Option.fromJson(Map<String, dynamic> json) => Option(
     id: json["id"],

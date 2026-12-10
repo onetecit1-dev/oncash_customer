@@ -9,6 +9,8 @@ export 'package:flutter/services.dart';
 export 'dart:io';
 export 'dart:async';
 export 'package:oncash_customer/utils/colors.dart';
+export 'package:oncash_customer/utils/price_format.dart';
+export 'package:oncash_customer/utils/app_log.dart';
 export 'package:oncash_customer/components/cached_network_image.dart';
 
 // GetX - Core & Navigation (most commonly used)
@@ -63,7 +65,7 @@ export 'package:oncash_customer/model/address_response_model.dart';
 
 export 'package:oncash_customer/model/attributes_response_model.dart';
 export 'package:oncash_customer/model/device_model_response_model.dart';
-export 'package:oncash_customer/model/qa_resposne_model.dart';
+export 'package:oncash_customer/model/qa_response_model.dart';
 export 'package:oncash_customer/model/summary_response_model.dart';
 export 'package:oncash_customer/screens/profile_screens/controller/profile_controller.dart';
 export 'package:oncash_customer/screens/profile_screens/manage_address.dart';
@@ -77,7 +79,7 @@ class SessionStorage {
   static const String _tokenKey = 'token';
   static const String _userId = 'user_id';
   static const String _phone = 'phone';
-  static const String _nameKey = 'user_name';        // ← NEW
+  static const String _nameKey = 'user_name'; // ← NEW
   static const String _fcmTokenKey = 'fcm_token';
 
   // Save session data
@@ -103,7 +105,7 @@ class SessionStorage {
   static String? get fcmToken => _storage.read(_fcmTokenKey);
   static String? get phone => _storage.read(_phone);
   static String? get userId => _storage.read(_userId);
-  static String? get name => _storage.read(_nameKey);   // ← NEW
+  static String? get name => _storage.read(_nameKey); // ← NEW
 
   // Check if user is logged in
   static bool get isLoggedIn => token != null && token!.isNotEmpty;

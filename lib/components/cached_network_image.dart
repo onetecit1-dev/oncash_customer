@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:octo_image/octo_image.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
-
 class CustomNetworkImage extends StatelessWidget {
   const CustomNetworkImage({
     super.key,
@@ -75,10 +74,7 @@ class CustomNetworkImage extends StatelessWidget {
     }
 
     // Apply Opacity
-    image = Opacity(
-      opacity: opacity,
-      child: image,
-    );
+    image = Opacity(opacity: opacity, child: image);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),

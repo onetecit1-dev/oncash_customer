@@ -27,6 +27,4 @@ class AppColors {
   static const Color greenVariant1Color = Color(0XFF3A961A);
   static const Color textBrownColor = Color(0XFF9B7B1C);
   static const Color containerBgGreyColor = Color(0XFFF4F4F4);
-
 }
-

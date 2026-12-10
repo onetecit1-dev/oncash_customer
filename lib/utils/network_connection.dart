@@ -1,9 +1,8 @@
-
-
 import 'common_import.dart';
 
 class ConnectionStatusListener {
-  static final ConnectionStatusListener _singleton = ConnectionStatusListener._internal();
+  static final ConnectionStatusListener _singleton =
+      ConnectionStatusListener._internal();
   factory ConnectionStatusListener() => _singleton;
   ConnectionStatusListener._internal();
 
@@ -11,7 +10,8 @@ class ConnectionStatusListener {
   bool hasConnection = true;
   bool hasShownToast = false;
 
-  StreamController<bool> connectionChangeController = StreamController<bool>.broadcast();
+  StreamController<bool> connectionChangeController =
+      StreamController<bool>.broadcast();
 
   Stream<bool> get connectionChange => connectionChangeController.stream;
 
@@ -20,10 +20,13 @@ class ConnectionStatusListener {
 
     try {
       final connectivityResult = await _connectivity.checkConnectivity();
-      if (connectivityResult == ConnectivityResult.none) {
+      if (connectivityResult.isEmpty ||
+          connectivityResult.every((r) => r == ConnectivityResult.none)) {
         hasConnection = false;
       } else {
-        final result = await InternetAddress.lookup('google.com').timeout(const Duration(seconds: 5));
+        final result = await InternetAddress.lookup(
+          'google.com',
+        ).timeout(const Duration(seconds: 5));
         hasConnection = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
       }
     } catch (_) {
@@ -41,9 +44,10 @@ class ConnectionStatusListener {
     await checkConnection();
 
     _connectivity.onConnectivityChanged.listen((result) async {
-      if (result == ConnectivityResult.none) {
+      if (result.isEmpty || result.every((r) => r == ConnectivityResult.none)) {
+        final wasConnected = hasConnection;
         hasConnection = false;
-        connectionChangeController.add(false);
+        if (wasConnected) connectionChangeController.add(false);
       } else {
         await checkConnection();
       }
@@ -64,7 +68,7 @@ void updateConnectivity(bool hasConnection) {
       Get.rawSnackbar(
         message: "No Internet Connection",
         duration: const Duration(seconds: 4),
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         snackPosition: SnackPosition.BOTTOM,
         margin: const EdgeInsets.all(16),
         borderRadius: 12,
@@ -77,7 +81,7 @@ void updateConnectivity(bool hasConnection) {
       Get.rawSnackbar(
         message: "Internet Connection Restored",
         duration: const Duration(seconds: 3),
-        backgroundColor: Colors.green.withOpacity(0.9),
+        backgroundColor: Colors.green.withValues(alpha: 0.9),
         snackPosition: SnackPosition.BOTTOM,
         margin: const EdgeInsets.all(16),
         borderRadius: 12,

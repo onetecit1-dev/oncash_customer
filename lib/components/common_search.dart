@@ -13,9 +13,8 @@ class CommonSearchTextField extends StatelessWidget {
   final Function(String)? onChanged;
   final Function()? onEditingComplete;
 
-
   const CommonSearchTextField({
-    Key? key,
+    super.key,
     this.controller,
     this.hintText = "Search your device here...",
     this.onChanged,
@@ -24,8 +23,10 @@ class CommonSearchTextField extends StatelessWidget {
     this.isGradient = false,
     this.enableNavigation = false,
     this.searchIconColor = const Color(0XFF077F29),
-    this.borderColor = const Color(0xFF67A056),  this.showCursor = false,  this.autofocus = false,
-  }) : super(key: key);
+    this.borderColor = const Color(0xFF67A056),
+    this.showCursor = false,
+    this.autofocus = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,24 +34,21 @@ class CommonSearchTextField extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: isGradient
             ? const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFD0FFDA),
-            Color(0xFF67A056),
-          ],
-        )
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFD0FFDA), Color(0xFF67A056)],
+              )
             : null,
         borderRadius: BorderRadius.circular(25.0),
         border: Border.all(color: borderColor, width: 1.2),
         boxShadow: isGradient
             ? [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ]
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ]
             : [],
       ),
       child: TextField(
@@ -58,30 +56,28 @@ class CommonSearchTextField extends StatelessWidget {
         autofocus: autofocus,
         onChanged: onChanged,
         showCursor: showCursor,
-        onEditingComplete:  onEditingComplete,
-        onTap: enableNavigation ?
-                () {
-              /// default behavior
-              Navigator.of(context).push(
-                PageRouteBuilder(
-                  transitionDuration: const Duration(milliseconds: 350),
-                  pageBuilder: (_, __, ___) =>
-                  const CommonSearchScreen(),
-                  transitionsBuilder: (_, animation, __, child) {
-                    final tween = Tween(
-                      begin: const Offset(0, 1),
-                      end: Offset.zero,
-                    ).chain(
-                      CurveTween(curve: Curves.easeOutCubic),
-                    );
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
-                ),
-              );
-            } : null,
+        onEditingComplete: onEditingComplete,
+        onTap: enableNavigation
+            ? () {
+                /// default behavior
+                Navigator.of(context).push(
+                  PageRouteBuilder(
+                    transitionDuration: const Duration(milliseconds: 350),
+                    pageBuilder: (_, _, _) => const CommonSearchScreen(),
+                    transitionsBuilder: (_, animation, _, child) {
+                      final tween = Tween(
+                        begin: const Offset(0, 1),
+                        end: Offset.zero,
+                      ).chain(CurveTween(curve: Curves.easeOutCubic));
+                      return SlideTransition(
+                        position: animation.drive(tween),
+                        child: child,
+                      );
+                    },
+                  ),
+                );
+              }
+            : null,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: const TextStyle(color: Color(0XFF403838)),
@@ -94,8 +90,7 @@ class CommonSearchTextField extends StatelessWidget {
               radius: 15,
               backgroundColor: searchIconColor,
               child: CustomNetworkImage(
-                imageUrl:
-                "https://www.oncash.in/media/customer-app/search.png",
+                imageUrl: "https://www.oncash.in/media/customer-app/search.png",
                 height: 20,
                 width: 20,
                 fit: BoxFit.cover,
@@ -108,4 +103,3 @@ class CommonSearchTextField extends StatelessWidget {
     );
   }
 }
-

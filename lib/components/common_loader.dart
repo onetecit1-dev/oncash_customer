@@ -1,4 +1,5 @@
 import 'package:oncash_customer/utils/common_import.dart';
+
 class CommonLoader extends StatelessWidget {
   const CommonLoader({super.key});
 

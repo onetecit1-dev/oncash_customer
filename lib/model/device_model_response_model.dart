@@ -4,27 +4,33 @@
 
 import 'dart:convert';
 
-DeviceModelResponseModel deviceModelResponseModelFromJson(String str) => DeviceModelResponseModel.fromJson(json.decode(str));
+DeviceModelResponseModel deviceModelResponseModelFromJson(String str) =>
+    DeviceModelResponseModel.fromJson(json.decode(str));
 
-String deviceModelResponseModelToJson(DeviceModelResponseModel data) => json.encode(data.toJson());
+String deviceModelResponseModelToJson(DeviceModelResponseModel data) =>
+    json.encode(data.toJson());
 
 class DeviceModelResponseModel {
   bool? success;
   List<DeviceData>? data;
 
-  DeviceModelResponseModel({
-    this.success,
-    this.data,
-  });
+  DeviceModelResponseModel({this.success, this.data});
 
-  factory DeviceModelResponseModel.fromJson(Map<String, dynamic> json) => DeviceModelResponseModel(
-    success: json["success"],
-    data: json["data"] == null ? [] : List<DeviceData>.from(json["data"]!.map((x) => DeviceData.fromJson(x))),
-  );
+  factory DeviceModelResponseModel.fromJson(Map<String, dynamic> json) =>
+      DeviceModelResponseModel(
+        success: json["success"],
+        data: json["data"] == null
+            ? []
+            : List<DeviceData>.from(
+                json["data"]!.map((x) => DeviceData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -55,11 +61,19 @@ class DeviceData {
     id: json["id"],
     sefUrl: json["sef_url"],
     title: json["title"],
-    category: json["category"] == null ? null : Brand.fromJson(json["category"]),
+    category: json["category"] == null
+        ? null
+        : Brand.fromJson(json["category"]),
     brand: json["brand"] == null ? null : Brand.fromJson(json["brand"]),
-    modelSeries: json["model_series"] == null ? null : Brand.fromJson(json["model_series"]),
+    modelSeries: json["model_series"] == null
+        ? null
+        : Brand.fromJson(json["model_series"]),
     price: json["price"],
-    capacity: json["capacity"] == null ? [] : List<Capacity>.from(json["capacity"]!.map((x) => Capacity.fromJson(x))),
+    capacity: json["capacity"] == null
+        ? []
+        : List<Capacity>.from(
+            json["capacity"]!.map((x) => Capacity.fromJson(x)),
+          ),
     modelImg: json["model_img"],
   );
 
@@ -71,7 +85,9 @@ class DeviceData {
     "brand": brand?.toJson(),
     "model_series": modelSeries?.toJson(),
     "price": price,
-    "capacity": capacity == null ? [] : List<dynamic>.from(capacity!.map((x) => x.toJson())),
+    "capacity": capacity == null
+        ? []
+        : List<dynamic>.from(capacity!.map((x) => x.toJson())),
     "model_img": modelImg,
   };
 }
@@ -80,20 +96,12 @@ class Brand {
   int? id;
   String? title;
 
-  Brand({
-    this.id,
-    this.title,
-  });
+  Brand({this.id, this.title});
 
-  factory Brand.fromJson(Map<String, dynamic> json) => Brand(
-    id: json["id"],
-    title: json["title"],
-  );
+  factory Brand.fromJson(Map<String, dynamic> json) =>
+      Brand(id: json["id"], title: json["title"]);
 
-  Map<String, dynamic> toJson() => {
-    "id": id,
-    "title": title,
-  };
+  Map<String, dynamic> toJson() => {"id": id, "title": title};
 }
 
 class Capacity {
@@ -101,11 +109,7 @@ class Capacity {
   int? basePrice;
   int? uptoPrice;
 
-  Capacity({
-    this.label,
-    this.basePrice,
-    this.uptoPrice,
-  });
+  Capacity({this.label, this.basePrice, this.uptoPrice});
 
   factory Capacity.fromJson(Map<String, dynamic> json) => Capacity(
     label: json["label"],

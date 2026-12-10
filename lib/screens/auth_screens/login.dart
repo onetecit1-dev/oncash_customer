@@ -1,12 +1,3 @@
-import 'dart:async';
-import 'dart:io';
-
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:oncash_customer/components/common_button.dart';
-import 'package:oncash_customer/components/common_text.dart';
-import 'package:oncash_customer/screens/home_screens/controllers/home_controller.dart';
-import 'package:oncash_customer/utils/colors.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 import 'package:otp_autofill/otp_autofill.dart';
 
@@ -61,31 +52,32 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
       _otpInteractor = OTPInteractor();
 
       final signature = await _otpInteractor.getAppSignature();
-      debugPrint("🔑 App Signature: $signature");
+      appLog("🔑 App Signature: $signature");
 
-      _otpTextController = OTPTextEditController(
-        codeLength: 4,
-        otpInteractor: _otpInteractor,
-        onCodeReceive: (code) {
-          if (_isOtpSent && code.isNotEmpty && mounted) {
-            setState(() {
-              _otpController.text = code;
-            });
+      _otpTextController =
+          OTPTextEditController(
+            codeLength: 4,
+            otpInteractor: _otpInteractor,
+            onCodeReceive: (code) {
+              if (_isOtpSent && code.isNotEmpty && mounted) {
+                setState(() {
+                  _otpController.text = code;
+                });
 
-            // Auto verify after OTP is received
-            if (code.length == 4) {
-              Future.delayed(const Duration(milliseconds: 500), () {
-                if (mounted) _verifyOtp();
-              });
-            }
-          }
-        },
-      )..startListenUserConsent((message) {
-        // Extract 4 digit OTP from SMS
-        return RegExp(r'(\d{4})').stringMatch(message ?? '') ?? '';
-      });
+                // Auto verify after OTP is received
+                if (code.length == 4) {
+                  Future.delayed(const Duration(milliseconds: 500), () {
+                    if (mounted) _verifyOtp();
+                  });
+                }
+              }
+            },
+          )..startListenUserConsent((message) {
+            // Extract 4 digit OTP from SMS
+            return RegExp(r'(\d{4})').stringMatch(message ?? '') ?? '';
+          });
     } catch (e) {
-      debugPrint("❌ OTP Autofill Init Error: $e");
+      appLog("❌ OTP Autofill Init Error: $e");
     }
   }
 
@@ -114,7 +106,12 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
     setState(() => _isLoading = true);
 
     try {
-      await HomeController.to.handleLogin(phone);
+      final sent = await HomeController.to.handleLogin(phone);
+      if (!mounted) return;
+      if (!sent) {
+        setState(() => _isLoading = false);
+        return;
+      }
 
       setState(() {
         _isLoading = false;
@@ -141,18 +138,17 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
     setState(() => _isLoading = true);
 
     try {
-      final response = await HomeController.to.verifyOtp(_phoneNumber, otp);
-
-
-
+      final verified = await HomeController.to.verifyOtp(_phoneNumber, otp);
+      if (!mounted) return;
       setState(() => _isLoading = false);
+      // Stay on the OTP step when the code is wrong.
+      if (!verified) return;
 
       FocusScope.of(context).unfocus();
       Navigator.pop(context);
       widget.onLoginSuccess();
     } catch (e) {
-      setState(() => _isLoading = false);
-
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -192,7 +188,7 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
             const SizedBox(height: 20),
 
             CommonText(
-              _isOtpSent ? 'Enter OTP' : 'Login with Phone Number',
+              _isOtpSent ? 'Enter OTP' : 'Log In with Your Phone Number',
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: AppColors.blackColor,
@@ -221,7 +217,9 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
                   prefixText: '+91 ',
                   hintText: 'Mobile number',
                   counterText: '',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   filled: true,
                   fillColor: AppColors.whiteColor,
                 ),
@@ -232,7 +230,14 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
                 color: AppColors.primaryColor,
                 foregroundColor: AppColors.whiteColor,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.whiteColor, strokeWidth: 2))
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: AppColors.whiteColor,
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const CommonText('Send OTP'),
               ),
             ] else ...[
@@ -245,7 +250,9 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
                 decoration: InputDecoration(
                   hintText: 'Enter 4-digit OTP',
                   counterText: '',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   filled: true,
                   fillColor: AppColors.whiteColor,
                 ),
@@ -256,15 +263,26 @@ class _LoginOtpBottomSheetState extends State<LoginOtpBottomSheet> {
                 color: AppColors.primaryColor,
                 foregroundColor: AppColors.whiteColor,
                 child: _isLoading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.whiteColor, strokeWidth: 2))
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: AppColors.whiteColor,
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const CommonText('Verify & Continue'),
               ),
               const SizedBox(height: 15),
               GestureDetector(
                 onTap: (_isLoading || _resendCountdown > 0) ? null : _sendOtp,
                 child: CommonText(
-                  _resendCountdown > 0 ? "Resend OTP in ${_resendCountdown}s" : "Resend OTP",
-                  color: _resendCountdown > 0 ? Colors.grey[600] : AppColors.primaryColor,
+                  _resendCountdown > 0
+                      ? "Resend OTP in ${_resendCountdown}s"
+                      : "Resend OTP",
+                  color: _resendCountdown > 0
+                      ? Colors.grey[600]
+                      : AppColors.primaryColor,
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
                 ),

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:oncash_customer/components/common_appbar.dart';
-import 'package:oncash_customer/components/common_loader.dart';
 import 'package:oncash_customer/model/terms_and_conditions.dart';
 import 'package:oncash_customer/utils/colors.dart';
 
@@ -18,28 +16,30 @@ final Map<String, dynamic> sampleResponse = {
       "effective_date": "January 09, 2026",
       "registered_address": "Coimbatore, Tamil Nadu, India",
       "email": "support@oncash.in",
-      "services": "The Website facilitates the listing of used electronic devices for buyback...",
+      "services":
+          "The Website facilitates the listing of used electronic devices for buyback...",
       "user_obligations": [
         "Provide accurate information about yourself and devices.",
         "Upload truthful photos and descriptions.",
         "Be available for scheduled collections.",
-        "Comply with all applicable laws."
+        "Comply with all applicable laws.",
       ],
       "prohibited_activities": [
         "List stolen, counterfeit, or misrepresented devices.",
         "Engage in fraud or scams.",
         "Harass vendors, users, or staff.",
         "Introduce viruses or tamper with the Website.",
-        "Violate intellectual property rights."
+        "Violate intellectual property rights.",
       ],
-      "payments_and_transactions": "Payment for devices is made directly by the vendor...",
+      "payments_and_transactions":
+          "Payment for devices is made directly by the vendor...",
       "intellectual_property": "All content, logos, designs, and software...",
       "account_suspension_termination": "We may suspend or terminate access...",
       "limitation_of_liability": "To the maximum extent permitted by law...",
       "dispute_resolution_governing_law": "Governed by the laws of India...",
-      "contact_us": "support@oncash.in"
-    }
-  }
+      "contact_us": "support@oncash.in",
+    },
+  },
 };
 
 class TermsAndConditions extends StatelessWidget {
@@ -64,73 +64,97 @@ class TermsAndConditions extends StatelessWidget {
       ),
       body: terms == null
           ? const Center(
-        child: Text(
-          "No terms available",
-          style: TextStyle(fontSize: 18, color: Colors.grey),
-        ),
-      )
+              child: Text(
+                "No terms available",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+            )
           : SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: mq.size.width * 0.06,
-          vertical: mq.size.height * 0.025,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Text(
-              "Terms and Conditions",
-              style: TextStyle(
-                fontSize: mq.textScaler.scale(26),
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryColor,
+              padding: EdgeInsets.symmetric(
+                horizontal: mq.size.width * 0.06,
+                vertical: mq.size.height * 0.025,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Text(
+                    "Terms and Conditions",
+                    style: TextStyle(
+                      fontSize: mq.textScaler.scale(26),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryColor,
+                    ),
+                  ),
+                  SizedBox(height: mq.size.height * 0.012),
+
+                  // Effective Date
+                  if (terms.effectiveDate?.isNotEmpty ?? false)
+                    Text(
+                      "Effective Date: ${terms.effectiveDate}",
+                      style: TextStyle(
+                        fontSize: mq.textScaler.scale(14),
+                        color: Colors.grey[700],
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+
+                  SizedBox(height: mq.size.height * 0.03),
+
+                  // Info row
+                  _buildInfoRow("Website", terms.website, mq),
+                  _buildInfoRow(
+                    "Registered Address",
+                    terms.registeredAddress,
+                    mq,
+                  ),
+                  _buildInfoRow("Support Email", terms.email, mq),
+
+                  SizedBox(height: mq.size.height * 0.02),
+
+                  // ── All main sections ───────────────────────────────
+                  _buildSection("Services", terms.services, mq),
+                  _buildListSection(
+                    "User Obligations",
+                    terms.userObligations,
+                    mq,
+                  ),
+                  _buildListSection(
+                    "Prohibited Activities",
+                    terms.prohibitedActivities,
+                    mq,
+                  ),
+                  _buildSection(
+                    "Payments and Transactions",
+                    terms.paymentsAndTransactions,
+                    mq,
+                  ),
+                  _buildSection(
+                    "Intellectual Property",
+                    terms.intellectualProperty,
+                    mq,
+                  ),
+                  _buildSection(
+                    "Account Suspension & Termination",
+                    terms.accountSuspensionTermination,
+                    mq,
+                  ),
+                  _buildSection(
+                    "Limitation of Liability",
+                    terms.limitationOfLiability,
+                    mq,
+                  ),
+                  _buildSection(
+                    "Dispute Resolution & Governing Law",
+                    terms.disputeResolutionGoverningLaw,
+                    mq,
+                  ),
+                  _buildSection("Contact Us", terms.contactUs, mq),
+
+                  SizedBox(height: mq.size.height * 0.05),
+                ],
               ),
             ),
-            SizedBox(height: mq.size.height * 0.012),
-
-            // Effective Date
-            if (terms.effectiveDate?.isNotEmpty ?? false)
-              Text(
-                "Effective Date: ${terms.effectiveDate}",
-                style: TextStyle(
-                  fontSize: mq.textScaler.scale(14),
-                  color: Colors.grey[700],
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-
-            SizedBox(height: mq.size.height * 0.03),
-
-            // Info row
-            _buildInfoRow("Website", terms.website, mq),
-            _buildInfoRow("Registered Address", terms.registeredAddress, mq),
-            _buildInfoRow("Support Email", terms.email, mq),
-
-            SizedBox(height: mq.size.height * 0.02),
-
-            // ── All main sections ───────────────────────────────
-            _buildSection("Services", terms.services, mq),
-            _buildListSection("User Obligations", terms.userObligations, mq),
-            _buildListSection("Prohibited Activities", terms.prohibitedActivities, mq),
-            _buildSection("Payments and Transactions", terms.paymentsAndTransactions, mq),
-            _buildSection("Intellectual Property", terms.intellectualProperty, mq),
-            _buildSection(
-              "Account Suspension & Termination",
-              terms.accountSuspensionTermination,
-              mq,
-            ),
-            _buildSection("Limitation of Liability", terms.limitationOfLiability, mq),
-            _buildSection(
-              "Dispute Resolution & Governing Law",
-              terms.disputeResolutionGoverningLaw,
-              mq,
-            ),
-            _buildSection("Contact Us", terms.contactUs, mq),
-
-            SizedBox(height: mq.size.height * 0.05),
-          ],
-        ),
-      ),
     );
   }
 
@@ -165,7 +189,9 @@ class TermsAndConditions extends StatelessWidget {
   }
 
   Widget _buildSection(String title, String? content, MediaQueryData mq) {
-    if (content == null || content.trim().isEmpty) return const SizedBox.shrink();
+    if (content == null || content.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: mq.size.height * 0.03),
@@ -194,7 +220,11 @@ class TermsAndConditions extends StatelessWidget {
     );
   }
 
-  Widget _buildListSection(String title, List<String>? items, MediaQueryData mq) {
+  Widget _buildListSection(
+    String title,
+    List<String>? items,
+    MediaQueryData mq,
+  ) {
     if (items == null || items.isEmpty) return const SizedBox.shrink();
 
     return Padding(

@@ -7,32 +7,30 @@ class NotificationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.of(context).size.height;
     return Obx(
-          () => RefreshIndicator(
-        onRefresh: ()async {
+      () => RefreshIndicator(
+        onRefresh: () async {
           HomeController.to.getNotificationList();
         },
         child: Scaffold(
           backgroundColor: AppColors.screenBg,
           appBar: CommonAppBar(
             leadingIcon: Icon(Icons.chevron_left, color: AppColors.blackColor),
-            title: "Notification",
+            title: "Notifications",
           ),
           body: HomeController.to.isLoading.value == true
-              ? CommonLoader(
-
-          )
+              ? CommonLoader()
               : SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Column(
-                children: [
-                  SizedBox(height: screenHeight * 0.02),
-                  SizedBox(height: screenHeight * 0.02),
-                  showList(context),
-                ],
-              ),
-            ),
-          ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: Column(
+                      children: [
+                        SizedBox(height: screenHeight * 0.02),
+                        SizedBox(height: screenHeight * 0.02),
+                        showList(context),
+                      ],
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -42,26 +40,26 @@ class NotificationScreen extends StatelessWidget {
     final controller = HomeController.to;
     final notification = controller.notification.data;
 
-    if(notification?.length ==0 || notification == null){
-      return Center(child: CommonText("No Data"));
+    if (notification == null || notification.isEmpty) {
+      return Center(child: CommonText("No notifications yet"));
     }
 
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: notification?.length ?? 0,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemCount: notification.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
-        final data = notification?[index];
+        final data = notification[index];
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: data?.status == "unread"
-                ? AppColors.primaryColor.withOpacity(0.08)
+            color: data.status == "unread"
+                ? AppColors.primaryColor.withValues(alpha: 0.08)
                 : AppColors.whiteColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: AppColors.greyColor.withOpacity(0.3),
+              color: AppColors.greyColor.withValues(alpha: 0.3),
             ),
           ),
           child: Row(
@@ -74,7 +72,7 @@ class NotificationScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 6),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: data?.status == "unread"
+                  color: data.status == "unread"
                       ? AppColors.primaryColor
                       : Colors.transparent,
                 ),
@@ -87,7 +85,7 @@ class NotificationScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      data?.msgHeader ?? "",
+                      data.msgHeader ?? "",
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -96,18 +94,15 @@ class NotificationScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      data?.msgBody ?? "",
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textGrey,
-                      ),
+                      data.msgBody ?? "",
+                      style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      data?.createdAt ?? "",
+                      data.createdAt ?? "",
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textGrey.withOpacity(0.8),
+                        color: AppColors.textGrey.withValues(alpha: 0.8),
                       ),
                     ),
                   ],

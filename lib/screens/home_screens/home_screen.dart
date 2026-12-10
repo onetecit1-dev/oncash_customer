@@ -1,6 +1,8 @@
+import 'package:get_storage/get_storage.dart';
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/screens/home_screens/notification_screen.dart';
 import 'package:oncash_customer/utils/common_import.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class ResponsiveHomeScreen extends StatelessWidget {
   const ResponsiveHomeScreen({super.key});
@@ -17,8 +19,42 @@ class ResponsiveHomeScreen extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAppVersion();
+    });
+  }
+
+  Future<void> _checkAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final currentVersion = packageInfo.version;
+
+      final box = GetStorage('persistent_auth_box');
+      final lastVersion = box.read<String>('last_app_version') ?? '';
+
+      // Only record the installed version. A blocking "update" popup needs the
+      // latest store version from the server, which this app does not have yet.
+      if (lastVersion != currentVersion && lastVersion.isNotEmpty) {
+        appLog('App version changed: $lastVersion -> $currentVersion');
+      }
+
+      await box.write('last_app_version', currentVersion);
+      await box.write('last_build_number', packageInfo.buildNumber);
+    } catch (e) {
+      appLog('❌ Version check error: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +64,7 @@ class HomeScreen extends StatelessWidget {
       FocusScope.of(context).unfocus();
     });
     final brands = HomeController.to.allBrandsResponseModel.data ?? [];
-    final reversedBrands = brands.isEmpty ? [] : brands.reversed.toList();
+    final reversedBrands = brands.length > 3 ? brands.skip(3).toList() : [];
 
     return Obx(
       () => RefreshIndicator(
@@ -39,13 +75,9 @@ class HomeScreen extends StatelessWidget {
         color: AppColors.primaryColor,
         child: Scaffold(
           bottomNavigationBar: _bottomNavBar(),
-          // No AppBar anymore
           body: Column(
             children: [
-              // Fixed header (former AppBar content)
               _buildFixedHeader(context, screenWidth, screenHeight),
-
-              // Scrollable content
               Expanded(
                 child: HomeController.to.isLoading.value
                     ? const CommonLoader()
@@ -70,7 +102,7 @@ class HomeScreen extends StatelessWidget {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     CommonText(
-                                      "Select your Category",
+                                      "Select Your Category",
                                       style: TextStyle(
                                         color: AppColors.primaryColor,
                                         fontSize: screenHeight * 0.020,
@@ -92,7 +124,14 @@ class HomeScreen extends StatelessWidget {
                                 padding: EdgeInsets.symmetric(
                                   horizontal: screenWidth * 0.04,
                                 ),
-                                itemCount: 6,
+                                itemCount:
+                                    (HomeController
+                                                .to
+                                                .allCategoriesResponseModel
+                                                .data
+                                                ?.length ??
+                                            0)
+                                        .clamp(0, 6),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: 3,
@@ -107,6 +146,13 @@ class HomeScreen extends StatelessWidget {
                                       .data?[index];
                                   return GestureDetector(
                                     onTap: () {
+                                      if (category?.status == '0') {
+                                        Get.snackbar(
+                                          "Coming Soon",
+                                          "${category?.title ?? 'This category'} will be available soon.",
+                                        );
+                                        return;
+                                      }
                                       SellGadgetsController.to.fromCat.value =
                                           true;
                                       SellGadgetsController
@@ -136,8 +182,8 @@ class HomeScreen extends StatelessWidget {
                                                 offset: const Offset(0, 4),
                                                 blurRadius: 12,
                                                 spreadRadius: 0,
-                                                color: Colors.black.withOpacity(
-                                                  0.1,
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.1,
                                                 ),
                                               ),
                                             ],
@@ -152,7 +198,6 @@ class HomeScreen extends StatelessWidget {
                                                 child: CustomNetworkImage(
                                                   imageUrl:
                                                       category?.appImage ?? '',
-                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
                                                   height: screenHeight * 0.08,
                                                   fit: BoxFit.cover,
                                                 ),
@@ -186,19 +231,20 @@ class HomeScreen extends StatelessWidget {
                                                           ),
                                                   ),
                                                   child: Padding(
-                                                    padding: EdgeInsets.all(
-                                                      category?.status == '0'
-                                                          ? 4.0
-                                                          : 0,
-                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                          4.0,
+                                                        ),
                                                     child: CommonText(
-                                                      category?.status == '0'
-                                                          ? "Coming Soon"
-                                                          : "",
+                                                      "Coming Soon",
                                                       fontSize:
                                                           screenWidth * 0.02,
                                                       color:
-                                                          AppColors.whiteColor,
+                                                          category?.status ==
+                                                              '0'
+                                                          ? AppColors.whiteColor
+                                                          : AppColors
+                                                                .transparent,
                                                     ),
                                                   ),
                                                 ),
@@ -244,6 +290,8 @@ class HomeScreen extends StatelessWidget {
                                     ),
                                     CommonViewAllButton(
                                       onTap: () {
+                                        SellGadgetsController.to.fromCat.value =
+                                            false;
                                         Get.toNamed('/sell_brand');
                                       },
                                     ),
@@ -270,7 +318,7 @@ class HomeScreen extends StatelessWidget {
                                       brand,
                                     );
                                   },
-                                  separatorBuilder: (_, __) =>
+                                  separatorBuilder: (_, _) =>
                                       SizedBox(width: screenWidth * 0.02),
                                 ),
                               ),
@@ -294,7 +342,7 @@ class HomeScreen extends StatelessWidget {
                                       brand,
                                     );
                                   },
-                                  separatorBuilder: (_, __) =>
+                                  separatorBuilder: (_, _) =>
                                       SizedBox(width: screenWidth * 0.02),
                                 ),
                               ),
@@ -395,7 +443,7 @@ class HomeScreen extends StatelessWidget {
           BoxShadow(
             offset: const Offset(0, 6),
             blurRadius: 15,
-            color: AppColors.greyColor.withOpacity(0.9),
+            color: AppColors.greyColor.withValues(alpha: 0.9),
           ),
         ],
       ),
@@ -424,7 +472,7 @@ class HomeScreen extends StatelessWidget {
                           radius: 20,
                           backgroundColor: const Color(
                             0xFFD9D9D9,
-                          ).withOpacity(0.7),
+                          ).withValues(alpha: 0.7),
                           child: CustomNetworkImage(
                             imageUrl:
                                 "https://oncash.in/media/customer-app/notification.png",
@@ -476,7 +524,7 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           const TextSpan(text: "Sell Your Old Gadgets for "),
                           TextSpan(
-                            text: "Instant cash",
+                            text: "Instant Cash",
                             style: GoogleFonts.inter(
                               fontSize: screenWidth * 0.075,
                               fontWeight: FontWeight.w800,
@@ -498,7 +546,7 @@ class HomeScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      "Door Step PickUp",
+                      "Doorstep Pickup",
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: screenWidth * 0.028,
@@ -578,7 +626,7 @@ class HomeScreen extends StatelessWidget {
           border: Border.all(color: AppColors.primaryColor, width: 0.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
+              color: Colors.grey.withValues(alpha: 0.3),
               spreadRadius: 1,
               blurRadius: 6,
               offset: const Offset(0, 3),
@@ -614,80 +662,6 @@ Widget? _bottomNavBar() {
   );
 }
 
-// class UpdateService {
-//   static Future<bool> checkForRequiredUpdate(BuildContext context) async {
-//     final remoteConfig = FirebaseRemoteConfig.instance;
-//     final requiredVersionStr = remoteConfig.getString('required_version').trim();
-//
-//     if (requiredVersionStr.isEmpty || requiredVersionStr == '0.0.0') {
-//       return false; // no force update
-//     }
-//
-//     try {
-//       final packageInfo = await PackageInfo.fromPlatform();
-//       final currentVersion = Version.parse(packageInfo.version); // pub_semver
-//       final requiredVersion = Version.parse(requiredVersionStr);
-//
-//       if (currentVersion < requiredVersion) {
-//         _showForceUpdateDialog(context);
-//         return true;
-//       }
-//     } catch (e) {
-//       debugPrint("Version compare error: $e");
-//     }
-//
-//     return false;
-//   }
-//
-//   static void _showForceUpdateDialog(BuildContext context) {
-//     final remoteConfig = FirebaseRemoteConfig.instance;
-//     final title = remoteConfig.getString('update_title');
-//     final message = remoteConfig.getString('update_message');
-//
-//     showDialog(
-//       context: context,
-//       barrierDismissible: false, // ← key point: non-dismissible
-//       builder: (BuildContext dialogContext) {
-//         return WillPopScope(
-//           onWillPop: () async => false, // prevent back button dismiss
-//           child: AlertDialog(
-//             title: Text(title.isNotEmpty ? title : 'Update Required'),
-//             content: Text(message.isNotEmpty
-//                 ? message
-//                 : 'A new version is required.\nPlease update to continue.'),
-//             actions: [
-//               TextButton(
-//                 onPressed: () async {
-//                   // Open Play Store / App Store
-//                   const playStoreUrl = 'https://play.google.com/apps/internaltest/4701516813684692185';
-//                   const appStoreUrl = 'https://apps.apple.com/app/idYOUR_APP_ID';
-//
-//                   final url = Uri.parse(
-//                     Theme.of(context).platform == TargetPlatform.iOS
-//                         ? appStoreUrl
-//                         : playStoreUrl,
-//                   );
-//
-//                   if (await canLaunchUrl(url)) {
-//                     await launchUrl(url, mode: LaunchMode.externalApplication);
-//                   } else {
-//                     // Fallback
-//                     ScaffoldMessenger.of(context).showSnackBar(
-//                       const SnackBar(content: Text('Could not open store')),
-//                     );
-//                   }
-//                 },
-//                 child: const Text('Update Now', style: TextStyle(fontWeight: FontWeight.bold)),
-//               ),
-//             ],
-//             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-//           ),
-//         );
-//       },
-//     );
-//   }
-// }
-
 class HomeScreenTablet extends StatelessWidget {
   const HomeScreenTablet({super.key});
 
@@ -699,16 +673,13 @@ class HomeScreenTablet extends StatelessWidget {
 
     return Obx(() {
       final brands = HomeController.to.allBrandsResponseModel.data ?? [];
-      final reversedBrands = brands.isEmpty ? [] : brands.reversed.toList();
+      final reversedBrands = brands.length > 6 ? brands.skip(6).toList() : [];
 
       return Scaffold(
         bottomNavigationBar: _bottomNavBar(),
         body: Column(
           children: [
-            // Fixed header (adjusted slightly for larger screens)
             _buildFixedHeader(context, screenWidth, screenHeight),
-
-            // Scrollable content
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primaryColor,
@@ -740,7 +711,7 @@ class HomeScreenTablet extends StatelessWidget {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     CommonText(
-                                      "Select your Category",
+                                      "Select Your Category",
                                       style: TextStyle(
                                         color: AppColors.primaryColor,
                                         fontSize: screenHeight * 0.020,
@@ -762,7 +733,14 @@ class HomeScreenTablet extends StatelessWidget {
                                 padding: EdgeInsets.symmetric(
                                   horizontal: screenWidth * 0.02,
                                 ),
-                                itemCount: 6,
+                                itemCount:
+                                    (HomeController
+                                                .to
+                                                .allCategoriesResponseModel
+                                                .data
+                                                ?.length ??
+                                            0)
+                                        .clamp(0, 6),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: 3,
@@ -777,6 +755,13 @@ class HomeScreenTablet extends StatelessWidget {
                                       .data?[index];
                                   return GestureDetector(
                                     onTap: () {
+                                      if (category?.status == '0') {
+                                        Get.snackbar(
+                                          "Coming Soon",
+                                          "${category?.title ?? 'This category'} will be available soon.",
+                                        );
+                                        return;
+                                      }
                                       SellGadgetsController.to.fromCat.value =
                                           true;
                                       SellGadgetsController
@@ -806,8 +791,8 @@ class HomeScreenTablet extends StatelessWidget {
                                                 offset: const Offset(0, 4),
                                                 blurRadius: 15,
                                                 spreadRadius: 0,
-                                                color: Colors.black.withOpacity(
-                                                  0.15,
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.15,
                                                 ),
                                               ),
                                             ],
@@ -820,7 +805,6 @@ class HomeScreenTablet extends StatelessWidget {
                                                   top: 30.0,
                                                 ),
                                                 child: CustomNetworkImage(
-                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
                                                   height: screenHeight * 0.08,
                                                   fit: BoxFit.cover,
                                                   imageUrl:
@@ -856,19 +840,20 @@ class HomeScreenTablet extends StatelessWidget {
                                                           ),
                                                   ),
                                                   child: Padding(
-                                                    padding: EdgeInsets.all(
-                                                      category?.status == '0'
-                                                          ? 6.0
-                                                          : 0,
-                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                          6.0,
+                                                        ),
                                                     child: CommonText(
-                                                      category?.status == '0'
-                                                          ? "Coming Soon"
-                                                          : "",
+                                                      "Coming Soon",
                                                       fontSize:
                                                           screenWidth * 0.028,
                                                       color:
-                                                          AppColors.whiteColor,
+                                                          category?.status ==
+                                                              '0'
+                                                          ? AppColors.whiteColor
+                                                          : AppColors
+                                                                .transparent,
                                                     ),
                                                   ),
                                                 ),
@@ -914,6 +899,8 @@ class HomeScreenTablet extends StatelessWidget {
                                     ),
                                     CommonViewAllButton(
                                       onTap: () {
+                                        SellGadgetsController.to.fromCat.value =
+                                            false;
                                         Get.toNamed('/sell_brand');
                                       },
                                     ),
@@ -921,7 +908,6 @@ class HomeScreenTablet extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(height: screenHeight * 0.03),
-                              // First row of brands (up to 6)
                               SizedBox(
                                 height: screenHeight * 0.18,
                                 child: ListView.separated(
@@ -941,12 +927,11 @@ class HomeScreenTablet extends StatelessWidget {
                                       brand,
                                     );
                                   },
-                                  separatorBuilder: (_, __) =>
+                                  separatorBuilder: (_, _) =>
                                       SizedBox(width: screenWidth * 0.05),
                                 ),
                               ),
                               SizedBox(height: screenHeight * 0.04),
-                              // Second row of brands (up to 6 from reversed)
                               SizedBox(
                                 height: screenHeight * 0.18,
                                 child: ListView.separated(
@@ -966,7 +951,7 @@ class HomeScreenTablet extends StatelessWidget {
                                       brand,
                                     );
                                   },
-                                  separatorBuilder: (_, __) =>
+                                  separatorBuilder: (_, _) =>
                                       SizedBox(width: screenWidth * 0.05),
                                 ),
                               ),
@@ -1067,7 +1052,7 @@ class HomeScreenTablet extends StatelessWidget {
           BoxShadow(
             offset: const Offset(0, 8),
             blurRadius: 20,
-            color: AppColors.greyColor.withOpacity(0.9),
+            color: AppColors.greyColor.withValues(alpha: 0.9),
           ),
         ],
       ),
@@ -1096,7 +1081,7 @@ class HomeScreenTablet extends StatelessWidget {
                           radius: 18,
                           backgroundColor: const Color(
                             0xFFD9D9D9,
-                          ).withOpacity(0.7),
+                          ).withValues(alpha: 0.7),
                           child: CustomNetworkImage(
                             imageUrl:
                                 "https://oncash.in/media/customer-app/notification.png",
@@ -1144,7 +1129,7 @@ class HomeScreenTablet extends StatelessWidget {
                         children: [
                           const TextSpan(text: "Sell Your Old Gadgets for "),
                           TextSpan(
-                            text: "Instant cash",
+                            text: "Instant Cash",
                             style: GoogleFonts.inter(
                               fontSize: screenWidth * 0.03,
                               fontWeight: FontWeight.w800,
@@ -1168,7 +1153,7 @@ class HomeScreenTablet extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        "Door Step PickUp",
+                        "Doorstep Pickup",
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: screenWidth * 0.015,
@@ -1249,7 +1234,7 @@ class HomeScreenTablet extends StatelessWidget {
           border: Border.all(color: AppColors.primaryColor, width: 0.8),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
+              color: Colors.grey.withValues(alpha: 0.3),
               spreadRadius: 2,
               blurRadius: 10,
               offset: const Offset(0, 4),

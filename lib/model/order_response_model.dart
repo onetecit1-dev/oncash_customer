@@ -4,9 +4,11 @@
 
 import 'dart:convert';
 
-OrderResponseModel orderResponseModelFromJson(String str) => OrderResponseModel.fromJson(json.decode(str));
+OrderResponseModel orderResponseModelFromJson(String str) =>
+    OrderResponseModel.fromJson(json.decode(str));
 
-String orderResponseModelToJson(OrderResponseModel data) => json.encode(data.toJson());
+String orderResponseModelToJson(OrderResponseModel data) =>
+    json.encode(data.toJson());
 
 class OrderResponseModel {
   bool? success;
@@ -23,20 +25,27 @@ class OrderResponseModel {
     this.data,
   });
 
-  factory OrderResponseModel.fromJson(Map<String, dynamic> json) => OrderResponseModel(
-    success: json["success"],
-    type: json["type"],
-    status: json["status"],
-    count: json["count"],
-    data: json["data"] == null ? [] : List<OrderData>.from(json["data"]!.map((x) => OrderData.fromJson(x))),
-  );
+  factory OrderResponseModel.fromJson(Map<String, dynamic> json) =>
+      OrderResponseModel(
+        success: json["success"],
+        type: json["type"],
+        status: json["status"],
+        count: json["count"],
+        data: json["data"] == null
+            ? []
+            : List<OrderData>.from(
+                json["data"]!.map((x) => OrderData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
     "type": type,
     "status": status,
     "count": count,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -71,7 +80,9 @@ class OrderData {
 
   factory OrderData.fromJson(Map<String, dynamic> json) => OrderData(
     orderId: json["order_id"],
-    itemName: json["item_name"] == null ? null : ItemName.fromJson(json["item_name"]),
+    itemName: json["item_name"] == null
+        ? null
+        : ItemName.fromJson(json["item_name"]),
     price: json["price"],
     quantityPrice: json["quantity_price"],
     status: json["status"],
@@ -95,8 +106,8 @@ class OrderData {
     "model_img": modelImg,
     "payment_method": paymentMethod,
     "capacity": capacity,
-    "order_already_exist" : isExist,
-    "partial_order_id" : partialOrderId
+    "order_already_exist": isExist,
+    "partial_order_id": partialOrderId,
   };
 }
 
@@ -145,19 +156,15 @@ class ProcessedAnswers {
   String? the13;
   String? the14;
 
-  ProcessedAnswers({
-    this.the11,
-    this.the12,
-    this.the13,
-    this.the14,
-  });
+  ProcessedAnswers({this.the11, this.the12, this.the13, this.the14});
 
-  factory ProcessedAnswers.fromJson(Map<String, dynamic> json) => ProcessedAnswers(
-    the11: json["11"],
-    the12: json["12"],
-    the13: json["13"],
-    the14: json["14"],
-  );
+  factory ProcessedAnswers.fromJson(Map<String, dynamic> json) =>
+      ProcessedAnswers(
+        the11: json["11"],
+        the12: json["12"],
+        the13: json["13"],
+        the14: json["14"],
+      );
 
   Map<String, dynamic> toJson() => {
     "11": the11,

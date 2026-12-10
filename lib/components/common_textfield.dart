@@ -1,5 +1,5 @@
-
 import 'package:oncash_customer/utils/common_import.dart';
+
 class CommonTextField extends StatelessWidget {
   const CommonTextField({
     super.key,
@@ -25,7 +25,8 @@ class CommonTextField extends StatelessWidget {
     this.contentPadding,
     this.borderRadius = 12.0,
     this.fillColor = Colors.white,
-    this.elevation = 0.0, // 0 means no shadow, >0 adds optional bottom-dominant shadow
+    this.elevation =
+        0.0, // 0 means no shadow, >0 adds optional bottom-dominant shadow
     this.shadowColor,
     this.errorText,
     this.helperText,
@@ -79,7 +80,9 @@ class CommonTextField extends StatelessWidget {
       fillColor: fillColor,
       errorText: errorText,
       helperText: helperText,
-      contentPadding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      contentPadding:
+          contentPadding ??
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       hintStyle: textStyle ?? const TextStyle(fontSize: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -87,8 +90,9 @@ class CommonTextField extends StatelessWidget {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(borderRadius),
-        borderSide: isshowEnabledBorder! ? BorderSide(color: AppColors.primaryColor, width: 1.0) :
-        BorderSide.none,
+        borderSide: isshowEnabledBorder!
+            ? BorderSide(color: AppColors.primaryColor, width: 1.0)
+            : BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -100,7 +104,8 @@ class CommonTextField extends StatelessWidget {
       ),
     );
 
-    final Widget textField = TextFormField( // Use TextFormField for validator support; switch to TextField if not needed
+    final Widget textField = TextFormField(
+      // Use TextFormField for validator support; switch to TextField if not needed
       controller: controller,
       obscureText: obscureText,
       keyboardType: keyboardType,
@@ -124,7 +129,7 @@ class CommonTextField extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       elevation: elevation,
-      shadowColor: shadowColor ?? Colors.black.withOpacity(0.2),
+      shadowColor: shadowColor ?? Colors.black.withValues(alpha: 0.2),
       borderRadius: BorderRadius.circular(borderRadius),
       child: textField,
     );

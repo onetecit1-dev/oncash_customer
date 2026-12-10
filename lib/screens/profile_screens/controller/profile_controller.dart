@@ -1,13 +1,10 @@
-import 'dart:convert';
 import 'package:http/http.dart';
 import 'package:http/http.dart' as http;
-import 'package:oncash_customer/api_service/api_service.dart';
-import 'package:oncash_customer/api_service/api_url.dart';
-import 'package:oncash_customer/model/address_response_model.dart';
-import 'package:oncash_customer/model/faQ_response_model.dart';
+import 'package:oncash_customer/model/faq_response_model.dart';
 import 'package:oncash_customer/model/profile_response_model.dart';
 import 'package:oncash_customer/model/terms_and_conditions.dart';
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
+import 'package:oncash_customer/screens/history_screens/controller/history_controller.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
 class ProfileController extends GetxController {
@@ -66,14 +63,14 @@ class ProfileController extends GetxController {
         profileImageBytes.value = null;
         selectedImage.value = null;
 
-        debugPrint("Profile fetched successfully");
+        appLog("Profile fetched successfully");
       } else {
         if (response['message'] == 'Invalid or expired token') {
           SessionStorage.clearAll();
         }
       }
     } catch (e) {
-      debugPrint("Fetch Profile Error: $e");
+      appLog("Fetch Profile Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -153,13 +150,13 @@ class ProfileController extends GetxController {
             'profile_image.$fileExtension'; // e.g., profile_image.jpg or profile_image.png
 
         // Debug prints
-        debugPrint("=== IMAGE DETAILS ===");
-        debugPrint("Has image: true");
-        debugPrint("Detected MIME type: $detectedMime");
-        debugPrint("File extension: .$fileExtension");
-        debugPrint("Filename used for upload: $filename");
-        debugPrint("Image byte length: ${photoBytes.length} bytes");
-        debugPrint("=====================");
+        appLog("=== IMAGE DETAILS ===");
+        appLog("Has image: true");
+        appLog("Detected MIME type: $detectedMime");
+        appLog("File extension: .$fileExtension");
+        appLog("Filename used for upload: $filename");
+        appLog("Image byte length: ${photoBytes.length} bytes");
+        appLog("=====================");
 
         final multipartFile = http.MultipartFile.fromBytes(
           'image', // server field name
@@ -170,19 +167,19 @@ class ProfileController extends GetxController {
 
         request.files.add(multipartFile);
       } else {
-        debugPrint("Has image: false");
+        appLog("Has image: false");
       }
 
-      debugPrint("=== UPDATE PROFILE REQUEST ===");
-      debugPrint("URL: $url");
-      debugPrint("JSON BODY: ${jsonEncode(jsonBody)}");
-      debugPrint("=================================");
+      appLog("=== UPDATE PROFILE REQUEST ===");
+      appLog("URL: $url");
+      appLog("JSON BODY: ${jsonEncode(jsonBody)}");
+      appLog("=================================");
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      debugPrint("Status Code: ${response.statusCode}");
-      debugPrint("Response Body: ${response.body}");
+      appLog("Status Code: ${response.statusCode}");
+      appLog("Response Body: ${response.body}");
 
       final responseData = jsonDecode(response.body);
 
@@ -190,7 +187,7 @@ class ProfileController extends GetxController {
         Get.snackbar(
           "Success",
           responseData['message'] ?? "Profile updated successfully",
-          backgroundColor: Colors.green.withOpacity(0.8),
+          backgroundColor: Colors.green.withValues(alpha: 0.8),
           colorText: Colors.white,
         );
 
@@ -207,7 +204,7 @@ class ProfileController extends GetxController {
         }
       }
     } catch (e) {
-      debugPrint("Update profile error: $e");
+      appLog("Update profile error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -232,7 +229,7 @@ class ProfileController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("Get Brand Error: $e");
+      appLog("Get Brand Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -261,7 +258,7 @@ class ProfileController extends GetxController {
         );
       }
     } catch (e) {
-      debugPrint("Get About Error: $e");
+      appLog("Get About Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -280,7 +277,7 @@ class ProfileController extends GetxController {
         Get.snackbar("Error", response?['message'] ?? "Failed to load terms");
       }
     } catch (e) {
-      debugPrint("Get Terms Error: $e");
+      appLog("Get Terms Error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -295,7 +292,7 @@ class ProfileController extends GetxController {
         supportEmail.value =
             data['corporate_email']?.toString() ?? "support@oncash.in";
         supportPhoneNumber.value = data['company_whatsapp']?.toString() ?? "";
-        print(
+        appLog(
           "Customer Support data loaded: "
           "Email = ${supportEmail.value}, "
           "Phone/WhatsApp = ${supportPhoneNumber.value}",
@@ -307,7 +304,7 @@ class ProfileController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e, stack) {
-      debugPrint("Get Customer Support Error: $e\n$stack");
+      appLog("Get Customer Support Error: $e\n$stack");
     } finally {
       isLoading.value = false;
     }
@@ -327,11 +324,17 @@ class ProfileController extends GetxController {
           defaultAddress.value = AddressResponseModel();
           return;
         }
-        // Find default address (isDefault == true), fallback to first
-        final defaultAddrObj = addresses.firstWhere(
-          (addr) => addr.isDefault == true,
-          orElse: () => addresses[0],
+        // Find the default address (is_default = 1/true), fallback to first
+        bool isDefaultFlag(String? v) {
+          final value = (v ?? '').trim().toLowerCase();
+          return value == '1' || value == 'true' || value == 'yes';
+        }
+
+        final defaultIndex = addresses.indexWhere(
+          (addr) => isDefaultFlag(addr.isDefault),
         );
+        selectedAddressIndex.value = defaultIndex < 0 ? 0 : defaultIndex;
+        final defaultAddrObj = addresses[selectedAddressIndex.value];
 
         // Set name & phone (used in other places)
         userName.value = defaultAddrObj.name ?? '';
@@ -360,7 +363,7 @@ class ProfileController extends GetxController {
           data: [defaultAddrObj],
         );
         isLoading.value = false;
-        print(
+        appLog(
           "Address from Profile -------------- ${defaultFullAddress.value} ${userName.value} ${phoneNumber.value}",
         );
       } else {
@@ -371,7 +374,7 @@ class ProfileController extends GetxController {
       }
     } catch (e, stack) {
       isLoading.value = false;
-      debugPrint("getAddress Error: $e\n$stack");
+      appLog("getAddress Error: $e\n$stack");
     } finally {
       isLoading.value = false;
     }
@@ -381,18 +384,28 @@ class ProfileController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.get(ApiUrl.deleteAcc);
-      if (response != null && response['status'] == true) {
-        SellGadgetsController.to.resetAll();
-        Get.offAllNamed('/nav_bar');
+      final bool ok =
+          response is Map &&
+          (response['status'] == true || response['success'] == true);
+      if (ok) {
         SessionStorage.clearAll();
+        SellGadgetsController.to.resetAll();
+        if (Get.isRegistered<HistoryController>()) {
+          HistoryController.to.clearAllData();
+        }
+        BottomNavController.to.changeIndex(0);
+        Get.offAllNamed('/nav_bar');
+        Get.snackbar("Account Deleted", "Your account has been deleted.");
       } else {
-        final String errorMessage = response is Map<String, dynamic>
-            ? (response['message'] ?? "Failed to load support details")
+        final String errorMessage = response is Map
+            ? (response['message']?.toString() ??
+                  "Could not delete your account. Please try again.")
             : "Invalid response from server";
         Get.snackbar("Error", errorMessage);
       }
     } catch (e, stack) {
-      debugPrint("Get Customer Support Error: $e\n$stack");
+      appLog("Delete Account Error: $e\n$stack");
+      Get.snackbar("Error", "Could not delete your account. Please try again.");
     } finally {
       isLoading.value = false;
     }
@@ -417,10 +430,13 @@ class ProfileController extends GetxController {
         }
       }
     } catch (e, stack) {
-      debugPrint("Get Customer Support Error: $e\n$stack");
+      appLog("Make Default Address Error: $e\n$stack");
     } finally {
       isLoading.value = false;
     }
+    // Reload so the pickup address shown on Complete Order (and sent with the
+    // order) matches the address the user just picked.
+    await getAddress();
   }
 
   Future<void> addNewAddress({
@@ -448,12 +464,12 @@ class ProfileController extends GetxController {
         "pincode": pincode.trim(),
         "address": address.trim(),
       };
-      debugPrint("Adding address with payload: $body");
+      appLog("Adding address with payload: $body");
       final response = await ApiService.postWithToken(
         ApiUrl.changeAddress,
         body,
       );
-      print("ADDRESS BODY ${body}");
+      appLog("ADDRESS BODY $body");
       if (response != null && response['success'] == true) {
         Get.snackbar(
           "Success",
@@ -468,7 +484,7 @@ class ProfileController extends GetxController {
         }
       }
     } catch (e) {
-      debugPrint("Add Address Error: $e");
+      appLog("Add Address Error: $e");
     } finally {
       isLoading.value = false;
     }

@@ -1,9 +1,6 @@
-import 'package:get/get.dart';
-import 'package:oncash_customer/api_service/api_service.dart';
-import 'package:oncash_customer/api_service/api_url.dart';
 import 'package:oncash_customer/model/cancel_reason_response_model.dart';
 import 'package:oncash_customer/model/order_detail_response_model.dart';
-import 'package:oncash_customer/model/order_response_mdoel.dart';
+import 'package:oncash_customer/model/order_response_model.dart';
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/utils/common_import.dart';
 
@@ -40,7 +37,8 @@ class HistoryController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.getWithToken(
-          "${ApiUrl.orderList}?type=$type&status=$status");
+        "${ApiUrl.orderList}?type=$type&status=$status",
+      );
 
       if (response['success'] == true) {
         orderResponseModel.value = OrderResponseModel.fromJson(response);
@@ -56,7 +54,7 @@ class HistoryController extends GetxController {
         orderResponseModel.value.data = [];
       }
     } catch (e) {
-      debugPrint("List ----- $e in orderList");
+      appLog("List ----- $e in orderList");
       orderResponseModel.value.data = [];
     } finally {
       isLoading.value = false;
@@ -67,11 +65,13 @@ class HistoryController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.getWithToken(
-          "${ApiUrl.orderDetail}?order_id=$id");
+        "${ApiUrl.orderDetail}?order_id=$id",
+      );
 
       if (response['success'] == true) {
-        orderDetailResponseModel.value =
-            OrderDetailResponseModel.fromJson(response);
+        orderDetailResponseModel.value = OrderDetailResponseModel.fromJson(
+          response,
+        );
         if (Get.currentRoute != '/history_detail') {
           Get.toNamed('/history_detail');
         }
@@ -82,7 +82,7 @@ class HistoryController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("List ----- $e in orderDetail");
+      appLog("List ----- $e in orderDetail");
     } finally {
       isLoading.value = false;
     }
@@ -101,7 +101,7 @@ class HistoryController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("getCancelReason error: $e");
+      appLog("getCancelReason error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -111,7 +111,8 @@ class HistoryController extends GetxController {
     try {
       isLoading.value = true;
       final response = await ApiService.getWithToken(
-          "${ApiUrl.cancelOrder}?order_id=$id&cancel_reason=${cancelReason.text}");
+        "${ApiUrl.cancelOrder}?order_id=$id&cancel_reason=${cancelReason.text}",
+      );
 
       if (response['success'] == true) {
         BottomNavController.to.changeIndex(2);
@@ -125,7 +126,7 @@ class HistoryController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("cancelOrder error: $e");
+      appLog("cancelOrder error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -146,7 +147,7 @@ class HistoryController extends GetxController {
         Get.snackbar("Error", errorMessage);
       }
     } catch (e) {
-      debugPrint("feedBack error: $e");
+      appLog("feedBack error: $e");
     } finally {
       isLoading.value = false;
     }

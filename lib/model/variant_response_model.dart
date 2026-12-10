@@ -4,28 +4,25 @@
 
 import 'dart:convert';
 
-VariantResponseModel variantResponseModelFromJson(String str) => VariantResponseModel.fromJson(json.decode(str));
+VariantResponseModel variantResponseModelFromJson(String str) =>
+    VariantResponseModel.fromJson(json.decode(str));
 
-String variantResponseModelToJson(VariantResponseModel data) => json.encode(data.toJson());
+String variantResponseModelToJson(VariantResponseModel data) =>
+    json.encode(data.toJson());
 
 class VariantResponseModel {
   bool? success;
   VariantData? data;
 
-  VariantResponseModel({
-    this.success,
-    this.data,
-  });
+  VariantResponseModel({this.success, this.data});
 
-  factory VariantResponseModel.fromJson(Map<String, dynamic> json) => VariantResponseModel(
-    success: json["success"],
-    data: json["data"] == null ? null : VariantData.fromJson(json["data"]),
-  );
+  factory VariantResponseModel.fromJson(Map<String, dynamic> json) =>
+      VariantResponseModel(
+        success: json["success"],
+        data: json["data"] == null ? null : VariantData.fromJson(json["data"]),
+      );
 
-  Map<String, dynamic> toJson() => {
-    "success": success,
-    "data": data?.toJson(),
-  };
+  Map<String, dynamic> toJson() => {"success": success, "data": data?.toJson()};
 }
 
 class VariantData {
@@ -48,7 +45,11 @@ class VariantData {
     modelImg: json["model_img"],
     categoryId: json["category_id"],
     basePrice: json['base_price'],
-    capacity: json["capacity"] == null ? [] : List<CapacityVariant>.from(json["capacity"]!.map((x) => CapacityVariant.fromJson(x))),
+    capacity: json["capacity"] == null
+        ? []
+        : List<CapacityVariant>.from(
+            json["capacity"]!.map((x) => CapacityVariant.fromJson(x)),
+          ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -56,7 +57,9 @@ class VariantData {
     "model_img": modelImg,
     "category_id": categoryId,
     'base_price': basePrice,
-    "capacity": capacity == null ? [] : List<dynamic>.from(capacity!.map((x) => x.toJson())),
+    "capacity": capacity == null
+        ? []
+        : List<dynamic>.from(capacity!.map((x) => x.toJson())),
   };
 }
 
@@ -65,17 +68,14 @@ class CapacityVariant {
   int? basePrice;
   int? uptoPrice;
 
-  CapacityVariant({
-    this.label,
-    this.basePrice,
-    this.uptoPrice,
-  });
+  CapacityVariant({this.label, this.basePrice, this.uptoPrice});
 
-  factory CapacityVariant.fromJson(Map<String, dynamic> json) => CapacityVariant(
-    label: json["label"],
-    basePrice: json["base_price"],
-    uptoPrice: json["upto_price"],
-  );
+  factory CapacityVariant.fromJson(Map<String, dynamic> json) =>
+      CapacityVariant(
+        label: json["label"],
+        basePrice: json["base_price"],
+        uptoPrice: json["upto_price"],
+      );
 
   Map<String, dynamic> toJson() => {
     "label": label,

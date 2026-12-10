@@ -57,7 +57,7 @@ class CustomerSupport extends StatelessWidget {
         centerTitle: true,
       ),
       body: Obx(
-            () => Padding(
+        () => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,10 +74,7 @@ class CustomerSupport extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 "Reach out to us anytime",
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey.shade700,
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.grey.shade700),
               ),
               const SizedBox(height: 40),
 
@@ -101,13 +98,19 @@ class CustomerSupport extends StatelessWidget {
               _SupportCard(
                 icon: Icons.phone_outlined,
                 title: "Call Us",
+                // No placeholder number: show a message until the real one loads.
                 subtitle: controller.supportPhoneNumber.value.isNotEmpty
                     ? controller.supportPhoneNumber.value
-                    : "+91 98765 43210",
+                    : "Number not available right now",
                 onTap: () {
-                  final phone = controller.supportPhoneNumber.value.isNotEmpty
-                      ? controller.supportPhoneNumber.value
-                      : "+919876543210"; // clean format without spaces
+                  final phone = controller.supportPhoneNumber.value;
+                  if (phone.isEmpty) {
+                    Get.snackbar(
+                      "Not Available",
+                      "Please email us and we'll call you back.",
+                    );
+                    return;
+                  }
                   _launchPhone(phone);
                 },
               ),
@@ -117,7 +120,7 @@ class CustomerSupport extends StatelessWidget {
               // Footer note
               Center(
                 child: Text(
-                  "Usually reply within 24 hours",
+                  "We usually reply within 24 hours",
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey.shade600,
@@ -162,14 +165,10 @@ class _SupportCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.1),
+                  color: AppColors.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  size: 32,
-                  color: AppColors.primaryColor,
-                ),
+                child: Icon(icon, size: 32, color: AppColors.primaryColor),
               ),
               const SizedBox(width: 20),
               Expanded(

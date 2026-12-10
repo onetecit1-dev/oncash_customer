@@ -94,13 +94,12 @@ class _SellQAScreenState extends State<SellQAScreen> {
 
       final bool allAnswered = selectedAnswers.every((e) => e != null);
 
-      if (allAnswered && !_hasNavigated) {
+      // 3 questions → move on automatically. 4 questions → the Next button
+      // appears instead, so don't mark as navigated: a later "No" must still
+      // be able to move on.
+      if (allAnswered && !_hasNavigated && qaQuestions.length == 3) {
         _hasNavigated = true;
-
-        if (qaQuestions.length == 3) {
-          _navigateToAttributes(); // Auto move for 3 questions
-        }
-        // For 4 questions → Next button will appear (existing flow)
+        _navigateToAttributes();
       }
     });
   }
@@ -352,7 +351,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
                     crossAxisSpacing: 10,
                     childAspectRatio: 2,
                   ),
-                  itemCount: 4,
+                  itemCount: attribute.options?.length ?? 0,
                   itemBuilder: (ctx, i) {
                     final opt = attribute.options![i];
                     final label = opt.label ?? '';
@@ -406,7 +405,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
                     crossAxisCount: 3,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    childAspectRatio: 0.63,
+                    childAspectRatio: 0.53,
                   ),
                   itemCount: attribute.options?.length ?? 0,
                   itemBuilder: (ctx, i) {
@@ -430,7 +429,9 @@ class _SellQAScreenState extends State<SellQAScreen> {
                               children: [
                                 Container(
                                   width: 150,
-                                  padding: const EdgeInsets.all(12),
+                                  // Keep the tile the same size when the
+                                  // thicker "selected" border is shown.
+                                  padding: EdgeInsets.all(isSel ? 11.1 : 12),
                                   decoration: BoxDecoration(
                                     border: Border.all(
                                       color: isSel
@@ -450,14 +451,12 @@ class _SellQAScreenState extends State<SellQAScreen> {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            SizedBox(
-                              width: 90,
-                              child: CommonText(
-                                label,
-                                fontSize: screenWidth * 0.026,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                              ),
+                            CommonText(
+                              label,
+                              fontSize: screenWidth * 0.026,
+                              textAlign: TextAlign.center,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -499,7 +498,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
               crossAxisCount: 3,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.80,
+              childAspectRatio: 0.74,
             ),
             itemCount: attribute.options?.length ?? 0,
             itemBuilder: (ctx, i) {
@@ -562,7 +561,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
                           label,
                           fontSize: screenWidth * 0.026,
                           textAlign: TextAlign.center,
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -585,7 +584,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
     return Scaffold(
       bottomNavigationBar: _buildBottomNavigation(),
       appBar: CommonAppBar(
-        title: "Let's Evaluate your device",
+        title: "Let's Evaluate Your Device",
         centerTitle: true,
         leadingIcon: IconButton(
           onPressed: () {
@@ -606,7 +605,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
         }
 
         if (data == null || data.isEmpty) {
-          return const Center(child: CommonText("No Questions"));
+          return const Center(child: CommonText("No questions available"));
         }
 
         return Column(
@@ -646,8 +645,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
                       child: Row(
                         children: [
                           CustomNetworkImage(
-                            imageUrl:
-                                SellGadgetsController.to.deviceUrl.value ?? '',
+                            imageUrl: SellGadgetsController.to.deviceUrl.value,
                             height: screenWidth * 0.25,
                             fit: BoxFit.contain,
                             placeholder: const Icon(Icons.devices, size: 50),
@@ -658,8 +656,7 @@ class _SellQAScreenState extends State<SellQAScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 CommonText(
-                                  SellGadgetsController.to.deviceName.value ??
-                                      '',
+                                  SellGadgetsController.to.deviceName.value,
                                   fontWeight: FontWeight.w600,
                                   fontSize: screenWidth * 0.048,
                                 ),
@@ -674,7 +671,9 @@ class _SellQAScreenState extends State<SellQAScreen> {
                                   ),
                                   padding: const EdgeInsets.all(4),
                                   child: CommonText(
-                                    SellGadgetsController.to.capacity.value,
+                                    SellGadgetsController.formatStorage(
+                                      SellGadgetsController.to.capacity.value,
+                                    ),
                                     fontSize: screenWidth * 0.028,
                                   ),
                                 ),
@@ -904,7 +903,9 @@ class _QAPage extends StatelessWidget {
 
     Color yesBg = isYes ? AppColors.darkGreenColor : AppColors.whiteColor;
     Color yesText = isYes ? AppColors.whiteColor : AppColors.darkGreenColor;
-    Color yesBorder = isYes ? AppColors.darkGreenColor : AppColors.primaryColor;
+    Color yesBorder = isYes
+        ? AppColors.darkGreenColor
+        : AppColors.lightGreyColor;
 
     Color noBg = isNo ? Colors.red.shade600 : AppColors.whiteColor;
     Color noText = isNo ? AppColors.whiteColor : AppColors.textGrey;
@@ -926,7 +927,7 @@ class _QAPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CommonText(
-            "$qNo. $title",
+            "$qNo. ${title.replaceAll(RegExp(r'\s+\?'), '?').trim()}",
             fontSize: screenWidth * 0.040,
             color: isEnabled ? AppColors.blackColor : AppColors.textGrey,
             fontWeight: FontWeight.w500,
@@ -936,7 +937,7 @@ class _QAPage extends StatelessWidget {
             desc,
             color: isEnabled
                 ? AppColors.textGrey
-                : AppColors.textGrey.withOpacity(0.5),
+                : AppColors.textGrey.withValues(alpha: 0.5),
             fontSize: screenWidth * 0.030,
             fontWeight: FontWeight.w400,
           ),
@@ -956,7 +957,7 @@ class _QAPage extends StatelessWidget {
                     width: isYes ? 0 : 1.2,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         isYes ? Icons.check_circle : Icons.check_circle_outline,

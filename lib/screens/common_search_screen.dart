@@ -26,13 +26,13 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
       final response = await http.get(url);
       if (response.statusCode == 200) {
         final model = searchResponseModelFromJson(response.body);
-        debugPrint("Response ----------- ${model.data?[0].title}");
+        appLog("Response ----------- ${model.data?[0].title}");
         setState(() {
           results = model.data ?? [];
         });
       }
     } catch (e) {
-      debugPrint("Search error: $e");
+      appLog("Search error: $e");
     } finally {
       setState(() => isLoading = false);
       if (query.length > 18) {
@@ -52,13 +52,14 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
   Widget build(BuildContext context) {
     final h = MediaQuery.of(context).size.height;
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
         FocusScope.of(context).unfocus();
         HomeController.to.searchController.clear();
         FocusScope.of(context).unfocus();
         Get.back();
-        return false;
       },
       child: SafeArea(
         top: false,
@@ -109,7 +110,7 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
                           itemCount: results.length,
                           itemBuilder: (context, index) {
                             final item = results[index];
-                            print("Image ${item.image}");
+                            appLog("Image ${item.image}");
                             return Padding(
                               padding: const EdgeInsets.all(8.0),
                               child: Container(
@@ -121,7 +122,9 @@ class _CommonSearchScreenState extends State<CommonSearchScreen> {
                                       offset: const Offset(0, 4),
                                       blurRadius: 2,
                                       spreadRadius: 0,
-                                      color: Colors.black.withOpacity(0.1),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.1,
+                                      ),
                                     ),
                                   ],
                                 ),

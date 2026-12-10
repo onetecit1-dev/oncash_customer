@@ -17,18 +17,23 @@ class _CompleteOrderState extends State<CompleteOrder> {
       ProfileController.to.getAddress();
     }
 
-    // Auto select first time slot
+    // Auto select first time slot, and default to cash if no valid payment
+    // method is selected (the sell flow reset clears it).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _selectFirstTimeSlot();
+      final payment = SellGadgetsController.to.selectedPaymentMethodId;
+      if (_validPaymentValue(payment.value) == null) payment.value = 'cash';
     });
   }
 
+  static const _paymentValues = {'cash', 'upi', 'bank'};
+
+  /// The dropdown asserts if its value isn't one of its items.
+  String? _validPaymentValue(String value) =>
+      _paymentValues.contains(value) ? value : null;
+
   void _selectFirstTimeSlot() {
-    final controller = SellGadgetsController.to;
-    if (controller.timeSlots.isNotEmpty &&
-        controller.selectedTimeSlotIndex.value == -1) {
-      controller.selectedTimeSlotIndex.value = 0;
-    }
+    SellGadgetsController.to.ensureValidTimeSlot();
   }
 
   @override
@@ -60,7 +65,7 @@ class _CompleteOrderState extends State<CompleteOrder> {
                         offset: const Offset(0, 4),
                         blurRadius: 12,
                         spreadRadius: 0,
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                       ),
                     ],
                   ),
@@ -101,7 +106,7 @@ class _CompleteOrderState extends State<CompleteOrder> {
                               child: Padding(
                                 padding: const EdgeInsets.all(6.0),
                                 child: CommonText(
-                                  "Instant Cash offer",
+                                  "Instant Cash Offer",
                                   fontSize: screenHeight * 0.012,
                                   color: AppColors.primaryColor,
                                   fontWeight: FontWeight.w700,
@@ -117,9 +122,21 @@ class _CompleteOrderState extends State<CompleteOrder> {
                                                 .isApplyingPromoCode
                                                 .value ==
                                             true
-                                        ? "₹${int.parse(controller.promotionalTotalAmount.value.toStringAsFixed(0))}"
-                                        : "₹${SellGadgetsController.to.summaryResponseModel.data?.finalPrice?.toStringAsFixed(0) ?? '0'}"
-                                  : "₹${SellGadgetsController.to.finalPrice.value}",
+                                        ? formatRupees(
+                                            controller
+                                                .promotionalTotalAmount
+                                                .value,
+                                          )
+                                        : formatRupees(
+                                            SellGadgetsController
+                                                .to
+                                                .summaryResponseModel
+                                                .data
+                                                ?.finalPrice,
+                                          )
+                                  : formatRupees(
+                                      SellGadgetsController.to.finalPrice.value,
+                                    ),
                               fontSize: screenHeight * 0.025,
                               color: AppColors.primaryColor,
                               fontWeight: FontWeight.w500,
@@ -153,7 +170,7 @@ class _CompleteOrderState extends State<CompleteOrder> {
                         color: AppColors.primaryColor,
                       ),
                       label: CommonText(
-                        "MANAGE ADDRESS",
+                        "Manage Address",
                         fontSize: screenHeight * 0.015,
                         fontWeight: FontWeight.w500,
                         color: AppColors.primaryColor,
@@ -178,11 +195,10 @@ class _CompleteOrderState extends State<CompleteOrder> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               CommonText(
-                                (ProfileController.to.userName.value
-                                            ?.trim()
-                                            .isNotEmpty ??
-                                        false)
-                                    ? ProfileController.to.userName.value!
+                                ProfileController.to.userName.value
+                                        .trim()
+                                        .isNotEmpty
+                                    ? ProfileController.to.userName.value
                                     : (SessionStorage.name?.trim().isNotEmpty ??
                                           false)
                                     ? SessionStorage.name!
@@ -192,11 +208,11 @@ class _CompleteOrderState extends State<CompleteOrder> {
                                 fontSize: screenHeight * 0.02,
                               ),
                               CommonText(
-                                "+91 ${(ProfileController.to.phoneNumber.value?.trim().isNotEmpty ?? false)
+                                "+91 ${ProfileController.to.phoneNumber.value.trim().isNotEmpty
                                     ? ProfileController.to.phoneNumber.value
                                     : (SessionStorage.phone?.trim().isNotEmpty ?? false)
                                     ? SessionStorage.phone
-                                    : "0000000000"}",
+                                    : ""}",
                                 fontWeight: FontWeight.w400,
                                 color: AppColors.primaryColor,
                                 fontSize: screenHeight * 0.018,
@@ -292,12 +308,14 @@ class _CompleteOrderState extends State<CompleteOrder> {
                     );
                   }
 
-                  // Auto select first slot if none selected
-                  if (controller.selectedTimeSlotIndex.value == -1) {
+                  // Keep the selection on a slot that hasn't passed yet.
+                  // Reading the date here also rebuilds when it changes.
+                  controller.selectedPickupDate.value;
+                  if (!controller.isSlotAvailable(
+                    controller.selectedTimeSlotIndex.value,
+                  )) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (controller.timeSlots.isNotEmpty) {
-                        controller.selectedTimeSlotIndex.value = 0;
-                      }
+                      controller.ensureValidTimeSlot();
                     });
                   }
 
@@ -310,6 +328,9 @@ class _CompleteOrderState extends State<CompleteOrder> {
                           String slot = entry.value;
                           bool isSelected =
                               controller.selectedTimeSlotIndex.value == index;
+                          final bool isAvailable = controller.isSlotAvailable(
+                            index,
+                          );
 
                           return Expanded(
                             child: Padding(
@@ -318,34 +339,44 @@ class _CompleteOrderState extends State<CompleteOrder> {
                               ),
                               child: GestureDetector(
                                 onTap: () {
+                                  if (!isAvailable) {
+                                    Get.snackbar(
+                                      "Slot Unavailable",
+                                      "This time slot has already passed. Please pick a later slot or another day.",
+                                    );
+                                    return;
+                                  }
                                   controller.selectedTimeSlotIndex.value =
                                       index;
                                 },
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.primaryColor
-                                        : AppColors.containerBgGreyColor,
-                                    borderRadius: BorderRadius.circular(8.0),
-                                    border: Border.all(
+                                child: Opacity(
+                                  opacity: isAvailable ? 1 : 0.4,
+                                  child: Container(
+                                    decoration: BoxDecoration(
                                       color: isSelected
                                           ? AppColors.primaryColor
-                                          : AppColors.textGrey.withAlpha(40),
+                                          : AppColors.containerBgGreyColor,
+                                      borderRadius: BorderRadius.circular(8.0),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? AppColors.primaryColor
+                                            : AppColors.textGrey.withAlpha(40),
+                                      ),
                                     ),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10.0,
-                                      vertical: 10.0,
-                                    ),
-                                    child: CommonText(
-                                      slot,
-                                      fontSize: screenHeight * 0.014,
-                                      color: isSelected
-                                          ? AppColors.whiteColor
-                                          : AppColors.blackColor,
-                                      fontWeight: FontWeight.w500,
-                                      textAlign: TextAlign.center,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10.0,
+                                        vertical: 10.0,
+                                      ),
+                                      child: CommonText(
+                                        slot,
+                                        fontSize: screenHeight * 0.014,
+                                        color: isSelected
+                                            ? AppColors.whiteColor
+                                            : AppColors.blackColor,
+                                        fontWeight: FontWeight.w500,
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -389,7 +420,12 @@ class _CompleteOrderState extends State<CompleteOrder> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       DropdownButtonFormField<String>(
-                        value: controller.selectedPaymentMethodId.value,
+                        // Rebuild when the selection changes from outside
+                        // (e.g. after payment methods load).
+                        key: ValueKey(controller.selectedPaymentMethodId.value),
+                        initialValue: _validPaymentValue(
+                          controller.selectedPaymentMethodId.value,
+                        ),
                         isExpanded: true,
                         decoration: InputDecoration(
                           labelText: "",
@@ -566,14 +602,26 @@ class _CompleteOrderState extends State<CompleteOrder> {
                     final controller = SellGadgetsController.to;
 
                     // Time Slot Validation
-                    if (controller.selectedTimeSlotIndex.value == -1) {
-                      Get.snackbar("Error", "Please select a time slot");
+                    if (!controller.isSlotAvailable(
+                      controller.selectedTimeSlotIndex.value,
+                    )) {
+                      Get.snackbar(
+                        "Error",
+                        "Please select a time slot that hasn't passed yet",
+                      );
                       return;
                     }
 
-                    // UPI Validation
+                    // UPI Validation (e.g. name@okaxis)
                     if (controller.selectedPaymentMethodId.value == 'upi') {
                       final upiId = controller.upiTextController.text.trim();
+                      final validUpi = RegExp(
+                        r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$',
+                      ).hasMatch(upiId);
+                      if (!validUpi) {
+                        Get.snackbar("Error", "Please enter a valid UPI ID");
+                        return;
+                      }
                     }
 
                     // Bank Validation

@@ -4,37 +4,31 @@
 
 import 'dart:convert';
 
-ProfileResponseModel profileResponseModelFromJson(String str) => ProfileResponseModel.fromJson(json.decode(str));
+ProfileResponseModel profileResponseModelFromJson(String str) =>
+    ProfileResponseModel.fromJson(json.decode(str));
 
-String profileResponseModelToJson(ProfileResponseModel data) => json.encode(data.toJson());
+String profileResponseModelToJson(ProfileResponseModel data) =>
+    json.encode(data.toJson());
 
 class ProfileResponseModel {
   bool? success;
   Data? data;
 
-  ProfileResponseModel({
-    this.success,
-    this.data,
-  });
+  ProfileResponseModel({this.success, this.data});
 
-  ProfileResponseModel copyWith({
-    bool? success,
-    Data? data,
-  }) =>
+  ProfileResponseModel copyWith({bool? success, Data? data}) =>
       ProfileResponseModel(
         success: success ?? this.success,
         data: data ?? this.data,
       );
 
-  factory ProfileResponseModel.fromJson(Map<String, dynamic> json) => ProfileResponseModel(
-    success: json["success"],
-    data: json["data"] == null ? null : Data.fromJson(json["data"]),
-  );
+  factory ProfileResponseModel.fromJson(Map<String, dynamic> json) =>
+      ProfileResponseModel(
+        success: json["success"],
+        data: json["data"] == null ? null : Data.fromJson(json["data"]),
+      );
 
-  Map<String, dynamic> toJson() => {
-    "success": success,
-    "data": data?.toJson(),
-  };
+  Map<String, dynamic> toJson() => {"success": success, "data": data?.toJson()};
 }
 
 class Data {
@@ -64,16 +58,15 @@ class Data {
     String? otherPhone,
     String? image,
     String? imageUrl,
-  }) =>
-      Data(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        email: email ?? this.email,
-        phone: phone ?? this.phone,
-        otherPhone: otherPhone ?? this.otherPhone,
-        image: image ?? this.image,
-        imageUrl: imageUrl ?? this.imageUrl,
-      );
+  }) => Data(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
+    otherPhone: otherPhone ?? this.otherPhone,
+    image: image ?? this.image,
+    imageUrl: imageUrl ?? this.imageUrl,
+  );
 
   factory Data.fromJson(Map<String, dynamic> json) => Data(
     id: json["id"],

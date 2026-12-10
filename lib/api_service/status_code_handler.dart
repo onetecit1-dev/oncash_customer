@@ -1,5 +1,5 @@
-
 import 'package:oncash_customer/utils/common_import.dart';
+
 class StatusCodeHandler {
   static bool handle(int code) {
     switch (code) {
@@ -17,7 +17,7 @@ class StatusCodeHandler {
       case 401:
         break;
       case 403:
-        print("Access Forbidden. Contact support.");
+        appLog("Access Forbidden. Contact support.");
         Get.snackbar(
           "Error",
           'Access Forbidden. Contact support.',
@@ -34,7 +34,7 @@ class StatusCodeHandler {
       case 500:
         break;
       default:
-        print('Unexpected error occurred (code: $code)');
+        appLog('Unexpected error occurred (code: $code)');
         Get.snackbar(
           "Error",
           'Unexpected error occurred, Try Again Later',

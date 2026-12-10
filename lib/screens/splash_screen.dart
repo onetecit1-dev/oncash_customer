@@ -1,7 +1,8 @@
+import 'package:oncash_customer/utils/app_log.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oncash_customer/screens/home_screens/controllers/home_controller.dart';
-import 'package:oncash_customer/utils/colors.dart'; // assuming you're using GetX
+import 'package:oncash_customer/utils/colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -10,7 +11,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
@@ -48,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     // Navigate after 3 seconds
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-         Get.offAllNamed('/nav_bar');
+        Get.offAllNamed('/nav_bar');
       }
     });
   }
@@ -56,11 +58,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Future<void> _initializeApp() async {
     // Put your initialization logic here
     try {
-     HomeController.to.onInit();
-     HomeController.to.getAllCategories();
-     HomeController.to.getAllBrands();
+      HomeController.to.onInit();
+      HomeController.to.getAllCategories();
+      HomeController.to.getAllBrands();
     } catch (e) {
-      debugPrint("Splash init error: $e");
+      appLog("Splash init error: $e");
       // Optionally show error and go to login or retry
     }
   }
@@ -74,7 +76,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primaryColor.withAlpha(100),// or your brand color
+      backgroundColor: AppColors.primaryColor.withAlpha(
+        100,
+      ), // or your brand color
       body: Center(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -84,20 +88,18 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Your logo here
-                Image.asset(
-                  'asset/icon/app_logo.png',
-                  width: 160,
-                  height: 160,
-                ),
+                Image.asset('asset/icon/app_logo.png', width: 160, height: 160),
 
                 const SizedBox(height: 32),
                 // Optional loading indicator
-                 SizedBox(
+                SizedBox(
                   width: 48,
                   height: 48,
                   child: CircularProgressIndicator(
                     strokeWidth: 3,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.whiteColor),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.whiteColor,
+                    ),
                   ),
                 ),
               ],

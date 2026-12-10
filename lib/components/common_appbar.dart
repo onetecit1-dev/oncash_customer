@@ -1,4 +1,5 @@
 import 'package:oncash_customer/utils/common_import.dart';
+
 class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final Widget? leadingIcon;
@@ -30,7 +31,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       Color(0xFF13A239),
     ],
     this.gradientStops,
-    this.centerTitle = false,
+    this.centerTitle = true,
     this.actions,
     this.height = kToolbarHeight,
     this.borderRadius = 16.0,
@@ -41,7 +42,11 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    // Hide the back button on root screens (e.g. bottom-nav tabs) where there
+    // is nothing to go back to, unless the screen supplies its own action.
+    final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
+    final bool showLeading =
+        leadingIcon != null && (onLeadingPressed != null || canGoBack);
 
     return AppBar(
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -49,20 +54,21 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       automaticallyImplyLeading: false,
       toolbarHeight: height,
-      leading: leadingIcon != null
+      leading: showLeading
           ? Padding(
-        padding: const EdgeInsets.only(left: 16.0),
-        child: CircleAvatar(
-          radius: 5,
-          backgroundColor: AppColors.whiteColor,
-          child: IconButton(
-            icon: leadingIcon!,
-            onPressed: onLeadingPressed ?? () => Navigator.maybePop(context),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-          ),
-        ),
-      )
+              padding: const EdgeInsets.only(left: 16.0),
+              child: CircleAvatar(
+                radius: 5,
+                backgroundColor: AppColors.whiteColor,
+                child: IconButton(
+                  icon: leadingIcon!,
+                  onPressed:
+                      onLeadingPressed ?? () => Navigator.maybePop(context),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ),
+            )
           : null,
       title: Text(
         title,
@@ -92,7 +98,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
             BoxShadow(
               offset: const Offset(0, 4),
               blurRadius: 12,
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
             ),
           ],
         ),

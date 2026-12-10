@@ -4,42 +4,46 @@
 
 import 'dart:convert';
 
-NotificationResponseModel notificationResponseModelFromJson(String str) => NotificationResponseModel.fromJson(json.decode(str));
+NotificationResponseModel notificationResponseModelFromJson(String str) =>
+    NotificationResponseModel.fromJson(json.decode(str));
 
-String notificationResponseModelToJson(NotificationResponseModel data) => json.encode(data.toJson());
+String notificationResponseModelToJson(NotificationResponseModel data) =>
+    json.encode(data.toJson());
 
 class NotificationResponseModel {
   bool? success;
   int? count;
   List<NotificationData>? data;
 
-  NotificationResponseModel({
-    this.success,
-    this.count,
-    this.data,
-  });
+  NotificationResponseModel({this.success, this.count, this.data});
 
   NotificationResponseModel copyWith({
     bool? success,
     int? count,
     List<NotificationData>? data,
-  }) =>
-      NotificationResponseModel(
-        success: success ?? this.success,
-        count: count ?? this.count,
-        data: data ?? this.data,
-      );
-
-  factory NotificationResponseModel.fromJson(Map<String, dynamic> json) => NotificationResponseModel(
-    success: json["success"],
-    count: json["count"],
-    data: json["data"] == null ? [] : List<NotificationData>.from(json["data"]!.map((x) => NotificationData.fromJson(x))),
+  }) => NotificationResponseModel(
+    success: success ?? this.success,
+    count: count ?? this.count,
+    data: data ?? this.data,
   );
+
+  factory NotificationResponseModel.fromJson(Map<String, dynamic> json) =>
+      NotificationResponseModel(
+        success: json["success"],
+        count: json["count"],
+        data: json["data"] == null
+            ? []
+            : List<NotificationData>.from(
+                json["data"]!.map((x) => NotificationData.fromJson(x)),
+              ),
+      );
 
   Map<String, dynamic> toJson() => {
     "success": success,
     "count": count,
-    "data": data == null ? [] : List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data == null
+        ? []
+        : List<dynamic>.from(data!.map((x) => x.toJson())),
   };
 }
 
@@ -64,22 +68,22 @@ class NotificationData {
     String? msgBody,
     String? status,
     String? createdAt,
-  }) =>
-      NotificationData(
-        id: id ?? this.id,
-        msgHeader: msgHeader ?? this.msgHeader,
-        msgBody: msgBody ?? this.msgBody,
-        status: status ?? this.status,
-        createdAt: createdAt ?? this.createdAt,
-      );
-
-  factory NotificationData.fromJson(Map<String, dynamic> json) => NotificationData(
-    id: json["id"],
-    msgHeader: json["msg_header"],
-    msgBody: json["msg_body"],
-    status: json["status"],
-    createdAt: json["created_at"],
+  }) => NotificationData(
+    id: id ?? this.id,
+    msgHeader: msgHeader ?? this.msgHeader,
+    msgBody: msgBody ?? this.msgBody,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
   );
+
+  factory NotificationData.fromJson(Map<String, dynamic> json) =>
+      NotificationData(
+        id: json["id"],
+        msgHeader: json["msg_header"],
+        msgBody: json["msg_body"],
+        status: json["status"],
+        createdAt: json["created_at"],
+      );
 
   Map<String, dynamic> toJson() => {
     "id": id,

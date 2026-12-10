@@ -1,3 +1,4 @@
+import 'package:oncash_customer/utils/price_format.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import 'package:oncash_customer/components/cached_network_image.dart';
@@ -39,9 +40,22 @@ class HistoryDetailView extends StatelessWidget {
 
   String _formatPickupTime(String? time) {
     if (time == null || time.isEmpty) return '';
-    return time.contains("to")
-        ? time
-        : "$time AM to ${int.parse(time.split(':')[0]) + 4}:00 PM";
+    if (time.toLowerCase().contains("to")) {
+      return time.replaceAll(RegExp(r'\s+'), ' ').trim();
+    }
+    // A single start time like "10:00" or "13:00": show a 3-hour window.
+    final startHour = int.tryParse(time.split(':').first.trim());
+    if (startHour == null) return time;
+    String fmt(int h) {
+      final hour = h % 24;
+      final suffix = hour >= 12 ? 'PM' : 'AM';
+      final h12 = hour % 12 == 0 ? 12 : hour % 12;
+      return '$h12 $suffix';
+    }
+
+    // Match the booking slots: 10-1, 1-4, 5-7.
+    const slotEnd = {10: 13, 13: 16, 17: 19};
+    return "${fmt(startHour)} to ${fmt(slotEnd[startHour] ?? startHour + 3)}";
   }
 
   String _formatFullAddress(Address? address) {
@@ -69,16 +83,26 @@ class HistoryDetailView extends StatelessWidget {
       appBar: CommonAppBar(
         title: "My Order",
         centerTitle: true,
-        leadingIcon: IconButton(onPressed: (){
-          HistoryController.to.orderList("order", HistoryController.to.selectedTab.value.name.toString());
-          Get.back();
-        }, icon: const Icon(Icons.chevron_left))
+        leadingIcon: IconButton(
+          onPressed: () {
+            HistoryController.to.orderList(
+              "order",
+              HistoryController.to.selectedTab.value.name.toString(),
+            );
+            Get.back();
+          },
+          icon: const Icon(Icons.chevron_left),
+        ),
       ),
-      body: WillPopScope(
-        onWillPop: ()async {
-          HistoryController.to.orderList("order", HistoryController.to.selectedTab.value.name.toString());
+      body: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          HistoryController.to.orderList(
+            "order",
+            HistoryController.to.selectedTab.value.name.toString(),
+          );
           Get.back();
-          return false ;
         },
         child: Obx(() {
           if (controller.isLoading.value) {
@@ -93,7 +117,7 @@ class HistoryDetailView extends StatelessWidget {
               model.address == null) {
             return Center(
               child: CommonText(
-                "No Order Details Found",
+                "No order details found",
                 fontSize: 18,
                 color: AppColors.textGrey,
               ),
@@ -103,14 +127,18 @@ class HistoryDetailView extends StatelessWidget {
           final item = model.items!.first;
           final address = model.address!;
 
-          final deviceName = "${item.modelTitle ?? ''} ${item.capacity ?? ''}"
-              .trim();
-          final displayPrice = "₹${item.quantityPrice ?? item.price ?? '0'}";
+          final deviceName =
+              "${item.modelTitle ?? ''} ${SellGadgetsController.formatStorage(item.capacity ?? '')}"
+                  .trim();
+          final displayPrice = formatRupees(item.quantityPrice ?? item.price);
           final pickupDateStr = _formatDate(model.shippingPickupDate);
           final pickupTimeStr = _formatPickupTime(model.shippingPickupTime);
 
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12.0,
+              vertical: 10.0,
+            ),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +164,7 @@ class HistoryDetailView extends StatelessWidget {
                                 Align(
                                   alignment: Alignment.topLeft,
                                   child: CommonText(
-                                    "Order no : ${model.orderId ?? 'N/A'}",
+                                    "Order No: ${model.orderId ?? 'N/A'}",
                                   ),
                                 ),
                                 SizedBox(height: screenHeight * 0.02),
@@ -172,7 +200,8 @@ class HistoryDetailView extends StatelessWidget {
                           ),
                         ),
                       ),
-                      HistoryController.to.selectedTab.value == HistoryTab.completed
+                      HistoryController.to.selectedTab.value ==
+                              HistoryTab.completed
                           ? SizedBox.shrink()
                           : Positioned(
                               right: 2,
@@ -226,77 +255,127 @@ class HistoryDetailView extends StatelessWidget {
                   SizedBox(height: screenHeight * 0.01),
                   HistoryController.to.selectedTab.value == HistoryTab.completed
                       ? Obx(() {
-                    final isFetching = SellGadgetsController.to.isLoading.value;
+                          final isFetching =
+                              SellGadgetsController.to.isLoading.value;
 
-                    return CommonButton(
-                      onPressed: isFetching
-                          ? null
-                          : () async {
-                        await SellGadgetsController.to.viewSummary(model.orderId.toString());
-                        if (!SellGadgetsController.to.isLoading.value) {
-                          showViewSummarySheet(context, model.orderId.toString());
-                        }
-                      },
-                      text: isFetching ? "Fetching Summary..." : "View Summary",
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w500),
-                      color: isFetching ? AppColors.textGrey : AppColors.primaryColor,
-                      foregroundColor: AppColors.whiteColor,
-                    );
-                  })
+                          return CommonButton(
+                            onPressed: isFetching
+                                ? null
+                                : () async {
+                                    await SellGadgetsController.to.viewSummary(
+                                      model.orderId.toString(),
+                                    );
+                                    if (context.mounted &&
+                                        !SellGadgetsController
+                                            .to
+                                            .isLoading
+                                            .value) {
+                                      showViewSummarySheet(
+                                        context,
+                                        model.orderId.toString(),
+                                      );
+                                    }
+                                  },
+                            text: isFetching
+                                ? "Fetching summary..."
+                                : "View Summary",
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                            ),
+                            color: isFetching
+                                ? AppColors.textGrey
+                                : AppColors.primaryColor,
+                            foregroundColor: AppColors.whiteColor,
+                          );
+                        })
                       : Row(
                           children: [
                             SizedBox(width: screenWidth * 0.07),
                             Flexible(
                               child: SizedBox(
                                 height: 50,
-                                child:Obx(() {
-                                  final isFetching = SellGadgetsController.to.isLoading.value;
+                                child: Obx(() {
+                                  final isFetching =
+                                      SellGadgetsController.to.isLoading.value;
 
                                   return CommonButton(
                                     onPressed: isFetching
                                         ? null
                                         : () async {
-                                      await SellGadgetsController.to.viewSummary(model.orderId.toString());
-                                      if (!SellGadgetsController.to.isLoading.value) {
-                                        showViewSummarySheet(context, model.orderId.toString());
-                                      }
-                                    },
-                                    text: isFetching ? "Fetching Summary..." : "View Summary",
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    textStyle: const TextStyle(fontWeight: FontWeight.w500),
-                                    color: isFetching ? AppColors.textGrey : AppColors.primaryColor,
+                                            await SellGadgetsController.to
+                                                .viewSummary(
+                                                  model.orderId.toString(),
+                                                );
+                                            if (context.mounted &&
+                                                !SellGadgetsController
+                                                    .to
+                                                    .isLoading
+                                                    .value) {
+                                              showViewSummarySheet(
+                                                context,
+                                                model.orderId.toString(),
+                                              );
+                                            }
+                                          },
+                                    text: isFetching
+                                        ? "Fetching summary..."
+                                        : "View Summary",
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    color: isFetching
+                                        ? AppColors.textGrey
+                                        : AppColors.primaryColor,
                                     foregroundColor: AppColors.whiteColor,
                                   );
-                                })
+                                }),
                               ),
                             ),
                             SizedBox(width: screenWidth * 0.07),
                             Obx(() {
-                              final isRescheduling = controller.isButtonClicked.value; // ← reuse if it covers reschedule
+                              final isRescheduling = controller
+                                  .isButtonClicked
+                                  .value; // ← reuse if it covers reschedule
                               return Flexible(
                                 child: SizedBox(
                                   height: 50,
                                   child: CommonButton(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
                                     onPressed: isRescheduling
-                                        ? null  // disable button during operation
+                                        ? null // disable button during operation
                                         : () async {
-                                      // Optional: show confirmation before proceeding
-                                      final confirmed = await showRescheduleDialog(context, model.orderId);
-                                      if (!confirmed) return;
+                                            // Optional: show confirmation before proceeding
+                                            final confirmed =
+                                                await showRescheduleDialog(
+                                                  context,
+                                                  model.orderId,
+                                                );
+                                            if (!confirmed) return;
 
-                                      await SellGadgetsController.to.rescheduleOrder(
-                                        model.orderId.toString(),
-                                      );
+                                            await SellGadgetsController.to
+                                                .rescheduleOrder(
+                                                  model.orderId.toString(),
+                                                );
 
-                                      // Optional: refresh order details after success
-                                      // HistoryController.to.getOrderDetail(model.orderId.toString());
-                                    },
-                                    text: isRescheduling ? "Rescheduling..." : "Reschedule",
-                                    textStyle: const TextStyle(fontWeight: FontWeight.w500),
+                                            // Optional: refresh order details after success
+                                            // HistoryController.to.getOrderDetail(model.orderId.toString());
+                                          },
+                                    text: isRescheduling
+                                        ? "Rescheduling..."
+                                        : "Reschedule",
+                                    textStyle: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                     icon: const Icon(Icons.calendar_month),
-                                    color: isRescheduling ? AppColors.textGrey : AppColors.primaryColor,
+                                    color: isRescheduling
+                                        ? AppColors.textGrey
+                                        : AppColors.primaryColor,
                                     foregroundColor: AppColors.whiteColor,
                                   ),
                                 ),
@@ -373,27 +452,36 @@ class HistoryDetailView extends StatelessWidget {
                             duration: const Duration(milliseconds: 1200),
                             curve: Curves.elasticOut,
                             builder: (context, scale, child) {
-                              return Transform.scale(scale: scale, child: child);
+                              return Transform.scale(
+                                scale: scale,
+                                child: child,
+                              );
                             },
                             child: Container(
                               width: double.infinity,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [Colors.green[400]!, Colors.green[100]!],
+                                  colors: [
+                                    Colors.green[400]!,
+                                    Colors.green[100]!,
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.green.withOpacity(0.4),
+                                    color: Colors.green.withValues(alpha: 0.4),
                                     blurRadius: 20,
                                     offset: const Offset(0, 10),
                                   ),
                                 ],
                               ),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8.0,vertical: 20.0),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8.0,
+                                  vertical: 20.0,
+                                ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -404,7 +492,7 @@ class HistoryDetailView extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 5),
                                     CommonText(
-                                      "Your Order Completed Successfully",
+                                      "Order Completed Successfully",
                                       fontSize: 20,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.darkGreenColor,
@@ -430,14 +518,14 @@ class HistoryDetailView extends StatelessWidget {
                               children: [
                                 SizedBox(height: screenHeight * 0.03),
                                 CommonText(
-                                  "Executive Arriving on \n$pickupDateStr, \n$pickupTimeStr",
+                                  "Executive arriving on\n$pickupDateStr,\n$pickupTimeStr",
                                   fontSize: screenHeight * 0.018,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.primaryColor,
                                 ),
                                 SizedBox(height: screenHeight * 0.02),
                                 CommonText(
-                                  "Keep your device charged & \nunlocked for quick verification.",
+                                  "Keep your device charged and\nunlocked for quick verification.",
                                   fontSize: screenHeight * 0.013,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.blackColor,
@@ -481,7 +569,7 @@ Future<dynamic> showRescheduleDialog(BuildContext context, orderId) {
                   ),
                 ),
                 CommonText(
-                  "Pick Up Address",
+                  "Pickup Address",
                   fontSize: screenHeight * 0.018,
                   fontWeight: FontWeight.w600,
                   color: AppColors.blackColor,
@@ -678,17 +766,19 @@ Future<dynamic> showViewSummarySheet(BuildContext context, String orderId) {
 
   return showModalBottomSheet(
     context: context,
-    isScrollControlled: true,               // Allows full height control
-    enableDrag: true,                       // Smooth drag to dismiss
-    backgroundColor: Colors.transparent,    // Important for custom styling
-    barrierColor: Colors.black.withOpacity(0.5), // Nice dim background
+    isScrollControlled: true, // Allows full height control
+    enableDrag: true, // Smooth drag to dismiss
+    backgroundColor: Colors.transparent, // Important for custom styling
+    barrierColor: Colors.black.withValues(alpha: 0.5), // Nice dim background
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)), // Softer radius
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(28),
+      ), // Softer radius
     ),
     builder: (BuildContext context) {
       return Obx(() {
         final controller = SellGadgetsController.to;
-        final summary = controller.viewSummaryResponseModel?.summary;
+        final summary = controller.viewSummaryResponseModel.summary;
 
         // Loading state
         if (controller.isLoading.value) {
@@ -769,7 +859,10 @@ Future<dynamic> showViewSummarySheet(BuildContext context, String orderId) {
               Flexible(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(), // nice bounce effect
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -812,11 +905,14 @@ Future<dynamic> showViewSummarySheet(BuildContext context, String orderId) {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primaryColor.withOpacity(0.1),
+                                      color: AppColors.primaryColor.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: CommonText(
-                                      (item.originalAnswer ?? 'N/A').toUpperCase(),
+                                      (item.originalAnswer ?? 'N/A')
+                                          .toUpperCase(),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primaryColor,
@@ -835,7 +931,8 @@ Future<dynamic> showViewSummarySheet(BuildContext context, String orderId) {
                               ),
                             );
                           },
-                          separatorBuilder: (_, __) => const SizedBox(height: 16),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 16),
                         ),
 
                       const SizedBox(height: 32),
@@ -866,7 +963,9 @@ Future<dynamic> showViewSummarySheet(BuildContext context, String orderId) {
 
 // Extracted helper method for better readability & null safety
 Widget _buildYesDetails(YesQuestionDetail? yesDetails) {
-  if (yesDetails == null || yesDetails.fieldsProcessed == null || yesDetails.fieldsProcessed!.isEmpty) {
+  if (yesDetails == null ||
+      yesDetails.fieldsProcessed == null ||
+      yesDetails.fieldsProcessed!.isEmpty) {
     return const CommonText(
       "No additional screen details",
       fontSize: 14,
@@ -892,7 +991,7 @@ Widget _buildYesDetails(YesQuestionDetail? yesDetails) {
       // Selected values
       if (selectedValues.isNotEmpty) ...[
         ...selectedValues.map(
-              (value) => Padding(
+          (value) => Padding(
             padding: const EdgeInsets.only(left: 20, bottom: 8),
             child: CommonText(
               "• $value",
@@ -911,11 +1010,11 @@ Widget _buildYesDetails(YesQuestionDetail? yesDetails) {
           "Warranty",
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.blackColor.withOpacity(0.7),
+          color: AppColors.blackColor.withValues(alpha: 0.7),
         ),
         const SizedBox(height: 12),
         ...warrantyData.map(
-              (item) => Padding(
+          (item) => Padding(
             padding: const EdgeInsets.only(left: 20, bottom: 8),
             child: CommonText(
               "• $item",
@@ -942,12 +1041,13 @@ Future<dynamic> cancelOrder(BuildContext context, dynamic orderId) async {
   await HistoryController.to.getCancelReason();
 
   // Get reasons safely
-  final reasons = HistoryController.to.cancelResponseModel?.data ?? [];
+  final reasons = HistoryController.to.cancelResponseModel.data ?? [];
 
   if (reasons.isEmpty) {
     Get.snackbar("Error", "No cancellation reasons available.");
     return;
   }
+  if (!context.mounted) return;
 
   // Local controller for feedback (you can also move this to HistoryController if preferred)
 
@@ -1007,7 +1107,7 @@ Future<dynamic> cancelOrder(BuildContext context, dynamic orderId) async {
                 const SizedBox(height: 20),
 
                 const Text(
-                  "Select cancellation reason",
+                  "Select a Cancellation Reason",
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
 
@@ -1015,7 +1115,7 @@ Future<dynamic> cancelOrder(BuildContext context, dynamic orderId) async {
 
                 // Reason Dropdown
                 DropdownButtonFormField<String>(
-                  value: selectedReasonId,
+                  initialValue: selectedReasonId,
                   hint: const Text("Choose a reason"),
                   isExpanded: true,
                   decoration: InputDecoration(

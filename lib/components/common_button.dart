@@ -1,5 +1,5 @@
-
 import 'package:oncash_customer/utils/common_import.dart';
+
 class CommonButton extends StatelessWidget {
   const CommonButton({
     super.key,
@@ -23,8 +23,10 @@ class CommonButton extends StatelessWidget {
     this.textStyle,
     this.borderSide,
     this.enabled = true,
-  }) : assert(child != null || text != null || icon != null,
-  'Provide at least one of child, text, or icon');
+  }) : assert(
+         child != null || text != null || icon != null,
+         'Provide at least one of child, text, or icon',
+       );
 
   final VoidCallback? onPressed;
   final Widget? child;
@@ -86,25 +88,29 @@ class CommonButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isEnabled ? onPressed : null,
 
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: foregroundColor,
-          disabledBackgroundColor: disabledColor,
-          disabledForegroundColor: disabledForegroundColor,
-          shadowColor: shadowColor,
-          elevation: elevation,
-          surfaceTintColor: Colors.transparent, // Prevents default tint on press
-          padding: padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          // minimumSize: minimumSize ?? const Size(120, 48),
-          fixedSize: fixedSize,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius),
-            side: borderSide ?? BorderSide.none,
-          ),
-        ).copyWith(
-          // Custom overlay for pressed state elevation
-          overlayColor: WidgetStateProperty.all(Colors.transparent),
-        ),
+        style:
+            ElevatedButton.styleFrom(
+              backgroundColor: color,
+              foregroundColor: foregroundColor,
+              disabledBackgroundColor: disabledColor,
+              disabledForegroundColor: disabledForegroundColor,
+              shadowColor: shadowColor,
+              elevation: elevation,
+              surfaceTintColor:
+                  Colors.transparent, // Prevents default tint on press
+              padding:
+                  padding ??
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              // minimumSize: minimumSize ?? const Size(120, 48),
+              fixedSize: fixedSize,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(borderRadius),
+                side: borderSide ?? BorderSide.none,
+              ),
+            ).copyWith(
+              // Custom overlay for pressed state elevation
+              overlayColor: WidgetStateProperty.all(Colors.transparent),
+            ),
         child: buttonChild,
       ),
     );

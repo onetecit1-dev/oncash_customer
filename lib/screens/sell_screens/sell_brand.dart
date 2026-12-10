@@ -30,6 +30,7 @@ class _SellBrandState extends State<SellBrand> {
     searchController.dispose();
     super.dispose();
   }
+
   void _onSearchChanged() {
     final query = searchController.text.toLowerCase().trim();
     final fromCategory = SellGadgetsController.to.fromCat.value;
@@ -49,16 +50,18 @@ class _SellBrandState extends State<SellBrand> {
       );
     }
   }
+
   void _refreshFilteredList() {
     _onSearchChanged();
   }
+
   @override
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.of(context).size.height;
     double screenWidth = MediaQuery.of(context).size.width;
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) {
           if (SellGadgetsController.to.fromCat.value == true) {
             SellGadgetsController.to.fromCat.value = false;
@@ -126,101 +129,106 @@ class _SellBrandState extends State<SellBrand> {
                             ),
                           )
                         : GridView.builder(
-                          physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: screenWidth * 0.04,
-                      ),
-                          gridDelegate:
-                               SliverGridDelegateWithFixedCrossAxisCount(
-                                 crossAxisCount: screenWidth> 700  ? 4  : 3,
-                                 mainAxisSpacing:  10,
-                                 crossAxisSpacing:  20,
-                                 childAspectRatio: screenWidth > 700 ? 0.75 :  0.80
-                              ),
-                          itemCount: filteredBrandList.length,
-                          itemBuilder: (context, index) {
-                            final brand = filteredBrandList[index];
-                            return GestureDetector(
-                              onTap: () {
-                                SellGadgetsController
-                                        .to
-                                        .selectedBrandId
-                                        .value =
-                                    brand.id ?? 0;
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth * 0.04,
+                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: screenWidth > 700 ? 4 : 3,
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 20,
+                                  childAspectRatio: screenWidth > 700
+                                      ? 0.75
+                                      : 0.80,
+                                ),
+                            itemCount: filteredBrandList.length,
+                            itemBuilder: (context, index) {
+                              final brand = filteredBrandList[index];
+                              return GestureDetector(
+                                onTap: () {
+                                  SellGadgetsController
+                                          .to
+                                          .selectedBrandId
+                                          .value =
+                                      brand.id ?? 0;
 
-                                print(
-                                  "Brand Id & cat id ${SellGadgetsController.to.selectedBrandId.value}   "
-                                  "${SellGadgetsController.to.selectedCategoryId.value} $fromCategory",
-                                );
-
-                                if (!fromCategory) {
-                                  // Coming from home → go to category first
-                                  SellGadgetsController.to.fromBrand.value =
-                                      true;
-                                  Get.toNamed('/sell_category');
-                                } else {
-                                  // Already have category → go to model
-                                  if (SellGadgetsController
-                                              .to
-                                              .selectedCategoryId
-                                              .value !=
-                                          0 &&
-                                      SellGadgetsController
-                                              .to
-                                              .selectedBrandId
-                                              .value !=
-                                          0) {
-                                    SellGadgetsController.to.getModel();
+                                  if (!fromCategory) {
+                                    // Coming from home → go to category first
+                                    SellGadgetsController.to.fromBrand.value =
+                                        true;
+                                    Get.toNamed('/sell_category');
+                                  } else {
+                                    // Already have category → go to model
+                                    if (SellGadgetsController
+                                                .to
+                                                .selectedCategoryId
+                                                .value !=
+                                            0 &&
+                                        SellGadgetsController
+                                                .to
+                                                .selectedBrandId
+                                                .value !=
+                                            0) {
+                                      SellGadgetsController.to.getModel();
+                                    }
                                   }
-                                }
-                              },
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.whiteColor,
-                                      borderRadius: BorderRadius.circular(14.0),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          offset: const Offset(0, 4),
-                                          blurRadius: 12,
-                                          spreadRadius: 0,
-                                          color: Colors.black.withOpacity(
-                                            0.1,
-                                          ),
+                                },
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      // Same width for every card, whatever
+                                      // the logo's shape.
+                                      width: double.infinity,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.whiteColor,
+                                        borderRadius: BorderRadius.circular(
+                                          14.0,
                                         ),
-                                      ],
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8.0),
-                                      child: CustomNetworkImage(
-                                        imageUrl: brand.image ?? '',
-                                        height: screenWidth> 700 ? screenHeight * 0.15 : screenHeight * 0.10,
-                                        fit: BoxFit.contain,
-                                        placeholder: const Icon(
-                                          Icons.devices,
-                                          size: 50,
-                                          color: AppColors.lightGreyColor,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            offset: const Offset(0, 4),
+                                            blurRadius: 12,
+                                            spreadRadius: 0,
+                                            color: Colors.black.withValues(
+                                              alpha: 0.1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(8.0),
+                                        child: CustomNetworkImage(
+                                          imageUrl: brand.image ?? '',
+                                          height: screenWidth > 700
+                                              ? screenHeight * 0.15
+                                              : screenHeight * 0.10,
+                                          fit: BoxFit.contain,
+                                          placeholder: const Icon(
+                                            Icons.devices,
+                                            size: 50,
+                                            color: AppColors.lightGreyColor,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  SizedBox(height: screenHeight * 0.009),
-                                  CommonText(
-                                    brand.title ?? 'N/A',
-                                    fontSize: screenHeight * 0.012,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.blackColor,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                                    SizedBox(height: screenHeight * 0.009),
+                                    CommonText(
+                                      brand.title ?? 'N/A',
+                                      fontSize: screenHeight * 0.012,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.blackColor,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                   ),
                 ),
               ],

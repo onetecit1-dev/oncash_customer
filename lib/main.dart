@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:oncash_customer/screens/history_screens/controller/history_controller.dart';
@@ -10,7 +11,7 @@ import 'package:oncash_customer/screens/profile_screens/become_partner.dart';
 import 'package:oncash_customer/screens/profile_screens/customer_support.dart';
 import 'package:oncash_customer/screens/profile_screens/edit_profile_screen.dart';
 import 'package:oncash_customer/screens/profile_screens/faq.dart';
-import 'package:oncash_customer/screens/profile_screens/termsAndConditions.dart';
+import 'package:oncash_customer/screens/profile_screens/terms_and_conditions_screen.dart';
 import 'package:oncash_customer/screens/sell_screens/complete_order.dart';
 import 'package:oncash_customer/screens/sell_screens/order_placed_success.dart';
 import 'package:oncash_customer/screens/sell_screens/sell_brand.dart';
@@ -34,14 +35,14 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 /// =============================
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  debugPrint('📩 BG Message: ${message.messageId}');
+  appLog('📩 BG Message: ${message.messageId}');
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   initNoInternetListener();
   await GetStorage.init('persistent_auth_box');
-  print("Session Storage ${SessionStorage.token}");
+  appLog("Session Storage ${SessionStorage.token}");
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -91,7 +92,7 @@ Future<void> _initLocalNotifications() async {
   await flutterLocalNotificationsPlugin.initialize(
     initSettings,
     onDidReceiveNotificationResponse: (NotificationResponse response) {
-      debugPrint('Notification tapped: ${response.payload}');
+      appLog('Notification tapped: ${response.payload}');
     },
   );
 
@@ -115,7 +116,7 @@ Future<void> _initLocalNotifications() async {
 /// =============================
 Future<void> _initUnifiedFCM() async {
   try {
-    debugPrint('🔥 Unified FCM init');
+    appLog('🔥 Unified FCM init');
 
     final settings = await FirebaseMessaging.instance.requestPermission(
       alert: true,
@@ -123,11 +124,11 @@ Future<void> _initUnifiedFCM() async {
       sound: true,
     );
 
-    debugPrint('🔐 Permission status: ${settings.authorizationStatus}');
+    appLog('🔐 Permission status: ${settings.authorizationStatus}');
 
     if (settings.authorizationStatus != AuthorizationStatus.authorized &&
         settings.authorizationStatus != AuthorizationStatus.provisional) {
-      debugPrint('🚫 Notifications not authorized');
+      appLog('🚫 Notifications not authorized');
       return;
     }
 
@@ -143,14 +144,14 @@ Future<void> _initUnifiedFCM() async {
 
     // Token refresh
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
-      debugPrint('🔄 FCM Token refreshed');
+      appLog('🔄 FCM Token refreshed');
       await _storeAndSendToken(token);
     });
 
     // Initial token
     final token = await FirebaseMessaging.instance.getToken();
     if (token != null && token.isNotEmpty) {
-      debugPrint('✅ FCM Token: $token');
+      appLog('✅ FCM Token: $token');
       await _storeAndSendToken(token);
     }
 
@@ -158,9 +159,9 @@ Future<void> _initUnifiedFCM() async {
     FirebaseMessaging.onMessage.listen(_showLocalNotification);
     FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
 
-    debugPrint('✅ Unified FCM ready');
+    appLog('✅ Unified FCM ready');
   } catch (e) {
-    debugPrint('❌ Push init error: $e');
+    appLog('❌ Push init error: $e');
   }
 }
 
@@ -170,7 +171,7 @@ Future<void> _initUnifiedFCM() async {
 Future<void> _storeAndSendToken(String token) async {
   final platform = Platform.isIOS ? 'ios' : 'android';
 
-  debugPrint('🔥 FCM TOKEN STORED → $platform');
+  appLog('🔥 FCM TOKEN STORED → $platform');
 
   await SessionStorage.saveFcmToken(token);
 
@@ -189,11 +190,11 @@ Future<void> _storeAndSendToken(String token) async {
 /// BACKEND SEND
 /// =============================
 Future<void> _sendTokenToBackend(String token, String platform) async {
-  debugPrint('📡 Sending FCM token → backend');
+  appLog('📡 Sending FCM token → backend');
 
   final body = {"push_token": token, "platform": platform, "token_type": "fcm"};
 
-  debugPrint('✅ Token payload: $body');
+  appLog('✅ Token payload: $body');
   // TODO: API call
 }
 
@@ -230,9 +231,9 @@ void _showLocalNotification(RemoteMessage message) {
 /// NOTIFICATION TAP
 /// =============================
 void _handleNotificationTap(RemoteMessage message) {
-  debugPrint('🔔 Notification tapped');
-  debugPrint('Title: ${message.notification?.title}');
-  debugPrint('Data: ${message.data}');
+  appLog('🔔 Notification tapped');
+  appLog('Title: ${message.notification?.title}');
+  appLog('Data: ${message.data}');
 }
 
 /// =============================

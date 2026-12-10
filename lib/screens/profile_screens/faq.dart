@@ -74,7 +74,7 @@ class FAQScreen extends StatelessWidget {
                           faq.description ?? "",
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.blackColor.withOpacity(0.7),
+                            color: AppColors.blackColor.withValues(alpha: 0.7),
                             height: 1.5,
                           ),
                         ),

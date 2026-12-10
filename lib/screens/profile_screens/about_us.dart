@@ -4,7 +4,6 @@ import 'package:oncash_customer/components/common_appbar.dart';
 import 'package:oncash_customer/components/common_loader.dart';
 import 'package:oncash_customer/screens/profile_screens/controller/profile_controller.dart'; // adjust path
 import 'package:oncash_customer/utils/colors.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 class AboutUs extends StatelessWidget {
   const AboutUs({super.key});
@@ -81,7 +80,7 @@ class AboutUs extends StatelessWidget {
                     ),
                   ),
                 );
-              }).toList(),
+              }),
               SizedBox(height: mq.size.height * 0.04),
             ],
           ),
@@ -90,4 +89,3 @@ class AboutUs extends StatelessWidget {
     );
   }
 }
-

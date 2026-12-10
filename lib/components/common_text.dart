@@ -1,40 +1,40 @@
-
 import 'package:oncash_customer/utils/common_import.dart';
+
 class CommonText extends StatelessWidget {
   const CommonText(
-      this.data, {
-        super.key,
-        this.style,
-        this.textAlign,
-        this.textDirection,
-        this.locale,
-        this.softWrap,
-        this.overflow,
-        this.textScaleFactor,
-        this.maxLines,
-        this.semanticsLabel,
-        this.textWidthBasis,
-        this.textHeightBehavior,
-        this.selectionColor,
-        // Additional common customizations
-        this.color,
-        this.fontSize,
-        this.fontWeight,
-        this.fontStyle,
-        this.letterSpacing,
-        this.wordSpacing,
-        this.height,
-        this.decoration, // underline, overline, lineThrough
-        this.decorationColor,
-        this.decorationStyle,
-        this.decorationThickness,
-        this.shadows,
-        this.backgroundColor,
-        this.padding,
-        this.margin,
-        this.onTap,
-        this.textSpan, // If provided, overrides 'data' for rich text
-      });
+    this.data, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.textDirection,
+    this.locale,
+    this.softWrap,
+    this.overflow,
+    this.textScaleFactor,
+    this.maxLines,
+    this.semanticsLabel,
+    this.textWidthBasis,
+    this.textHeightBehavior,
+    this.selectionColor,
+    // Additional common customizations
+    this.color,
+    this.fontSize,
+    this.fontWeight,
+    this.fontStyle,
+    this.letterSpacing,
+    this.wordSpacing,
+    this.height,
+    this.decoration, // underline, overline, lineThrough
+    this.decorationColor,
+    this.decorationStyle,
+    this.decorationThickness,
+    this.shadows,
+    this.backgroundColor,
+    this.padding,
+    this.margin,
+    this.onTap,
+    this.textSpan, // If provided, overrides 'data' for rich text
+  });
 
   final String data;
 
@@ -96,45 +96,41 @@ class CommonText extends StatelessWidget {
 
     final Widget textWidget = textSpan != null
         ? Text.rich(
-      textSpan!,
-      style: effectiveStyle,
-      textAlign: textAlign,
-      textDirection: textDirection,
-      locale: locale,
-      softWrap: softWrap,
-      overflow: overflow ?? TextOverflow.clip,
+            textSpan!,
+            style: effectiveStyle,
+            textAlign: textAlign,
+            textDirection: textDirection,
+            locale: locale,
+            softWrap: softWrap,
+            overflow: overflow ?? TextOverflow.clip,
 
-      maxLines: maxLines,
-      semanticsLabel: semanticsLabel,
-      textWidthBasis: textWidthBasis ?? TextWidthBasis.parent,
-      textHeightBehavior: textHeightBehavior,
-      selectionColor: selectionColor,
-    )
+            maxLines: maxLines,
+            semanticsLabel: semanticsLabel,
+            textWidthBasis: textWidthBasis ?? TextWidthBasis.parent,
+            textHeightBehavior: textHeightBehavior,
+            selectionColor: selectionColor,
+          )
         : Text(
-      data,
-      style: effectiveStyle,
-      textAlign: textAlign,
-      textDirection: textDirection,
-      locale: locale,
-      softWrap: softWrap,
-      overflow: overflow ?? TextOverflow.clip,
-      maxLines: maxLines,
-      semanticsLabel: semanticsLabel,
-      textWidthBasis: textWidthBasis ?? TextWidthBasis.parent,
-      textHeightBehavior: textHeightBehavior,
-      selectionColor: selectionColor,
-    );
+            data,
+            style: effectiveStyle,
+            textAlign: textAlign,
+            textDirection: textDirection,
+            locale: locale,
+            softWrap: softWrap,
+            overflow: overflow ?? TextOverflow.clip,
+            maxLines: maxLines,
+            semanticsLabel: semanticsLabel,
+            textWidthBasis: textWidthBasis ?? TextWidthBasis.parent,
+            textHeightBehavior: textHeightBehavior,
+            selectionColor: selectionColor,
+          );
 
     Widget child = textWidget;
 
     if (padding != null || margin != null || onTap != null) {
       child = GestureDetector(
         onTap: onTap,
-        child: Container(
-          padding: padding,
-          margin: margin,
-          child: textWidget,
-        ),
+        child: Container(padding: padding, margin: margin, child: textWidget),
       );
     }
 
