@@ -1,6 +1,12 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:oncash_customer/screens/home_screens/bottom_nav_bar.dart';
 import 'package:oncash_customer/screens/home_screens/notification_screen.dart';
 import 'package:oncash_customer/utils/common_import.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ResponsiveHomeScreen extends StatelessWidget {
   const ResponsiveHomeScreen({super.key});
@@ -17,8 +23,98 @@ class ResponsiveHomeScreen extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAppVersion();
+    });
+  }
+
+  Future<void> _checkAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final currentVersion = packageInfo.version;
+
+      final box = GetStorage('persistent_auth_box');
+      final lastVersion = box.read<String>('last_app_version') ?? '';
+
+      if (lastVersion != currentVersion && lastVersion.isNotEmpty) {
+        debugPrint('🚀 App version changed: $lastVersion → $currentVersion');
+        if (mounted) {
+          _showForceUpdateDialog(context);
+        }
+      }
+
+      await box.write('last_app_version', currentVersion);
+      await box.write('last_build_number', packageInfo.buildNumber);
+    } catch (e) {
+      debugPrint('❌ Version check error: $e');
+    }
+  }
+
+  void _showForceUpdateDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return WillPopScope(
+          onWillPop: () async => false,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.system_update, color: Colors.blue, size: 28),
+                SizedBox(width: 12),
+                Text('Update Available'),
+              ],
+            ),
+            content: const Text(
+              'A new version of the app is available.\n\n'
+                  'Please update to continue using the app.',
+              style: TextStyle(fontSize: 16),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  final Uri url = Platform.isAndroid
+                      ? Uri.parse('https://play.google.com/store/apps/details?id=com.yourpackage.oncash') // ← CHANGE THIS
+                      : Uri.parse('https://apps.apple.com/app/idYOUR_APP_ID'); // ← CHANGE THIS
+
+                  if (await canLaunchUrl(url)) {
+                    await launchUrl(url, mode: LaunchMode.externalApplication);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not open store')),
+                    );
+                  }
+                },
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                ),
+                child: const Text(
+                  'Update Now',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +127,7 @@ class HomeScreen extends StatelessWidget {
     final reversedBrands = brands.isEmpty ? [] : brands.reversed.toList();
 
     return Obx(
-      () => RefreshIndicator(
+          () => RefreshIndicator(
         onRefresh: () async {
           await HomeController.to.getAllCategories();
           await HomeController.to.getAllBrands();
@@ -39,270 +135,265 @@ class HomeScreen extends StatelessWidget {
         color: AppColors.primaryColor,
         child: Scaffold(
           bottomNavigationBar: _bottomNavBar(),
-          // No AppBar anymore
           body: Column(
             children: [
-              // Fixed header (former AppBar content)
               _buildFixedHeader(context, screenWidth, screenHeight),
-
-              // Scrollable content
               Expanded(
                 child: HomeController.to.isLoading.value
                     ? const CommonLoader()
                     : SingleChildScrollView(
-                        physics: BouncingScrollPhysics(),
-                        child: Padding(
+                  physics: BouncingScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6.0,
+                      vertical: 10.0,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(height: screenHeight * 0.01),
+                        Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6.0,
-                            vertical: 10.0,
+                            horizontal: 12.0,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                          child: Row(
+                            mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
                             children: [
-                              SizedBox(height: screenHeight * 0.01),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12.0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    CommonText(
-                                      "Select your Category",
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: screenHeight * 0.020,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    CommonViewAllButton(
-                                      onTap: () {
-                                        BottomNavController.to.changeIndex(1);
-                                      },
-                                    ),
-                                  ],
+                              CommonText(
+                                "Select your Category",
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontSize: screenHeight * 0.020,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              SizedBox(height: screenHeight * 0.01),
-                              GridView.builder(
-                                physics: const BouncingScrollPhysics(),
-                                shrinkWrap: true,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: screenWidth * 0.04,
-                                ),
-                                itemCount: 6,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 3,
-                                      mainAxisSpacing: 10,
-                                      crossAxisSpacing: 20,
-                                      childAspectRatio: 0.65,
-                                    ),
-                                itemBuilder: (context, index) {
-                                  var category = HomeController
-                                      .to
-                                      .allCategoriesResponseModel
-                                      .data?[index];
-                                  return GestureDetector(
-                                    onTap: () {
-                                      SellGadgetsController.to.fromCat.value =
-                                          true;
-                                      SellGadgetsController
-                                              .to
-                                              .selectedCategoryId
-                                              .value =
-                                          category?.id ?? 0;
-                                      SellGadgetsController.to.getBrand();
-                                      Get.toNamed('/sell_brand');
-                                    },
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            color: category?.status == '0'
-                                                ? AppColors.textGrey.withAlpha(
-                                                    70,
-                                                  )
-                                                : AppColors.whiteColor,
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                offset: const Offset(0, 4),
-                                                blurRadius: 12,
-                                                spreadRadius: 0,
-                                                color: Colors.black.withOpacity(
-                                                  0.1,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Padding(
-                                                padding: EdgeInsets.only(
-                                                  top: 25.0,
-                                                ),
-                                                child: CustomNetworkImage(
-                                                  imageUrl:
-                                                      category?.appImage ?? '',
-                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
-                                                  height: screenHeight * 0.08,
-                                                  fit: BoxFit.cover,
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                height: screenHeight * 0.01,
-                                              ),
-                                              Align(
-                                                alignment:
-                                                    Alignment.bottomRight,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        category?.status == '0'
-                                                        ? AppColors.blackColor
-                                                        : AppColors.whiteColor,
-                                                    borderRadius:
-                                                        category?.status == '0'
-                                                        ? const BorderRadius.only(
-                                                            bottomRight:
-                                                                Radius.circular(
-                                                                  8.0,
-                                                                ),
-                                                            bottomLeft:
-                                                                Radius.circular(
-                                                                  8.0,
-                                                                ),
-                                                          )
-                                                        : BorderRadius.circular(
-                                                            14.0,
-                                                          ),
-                                                  ),
-                                                  child: Padding(
-                                                    padding: EdgeInsets.all(
-                                                      category?.status == '0'
-                                                          ? 4.0
-                                                          : 0,
-                                                    ),
-                                                    child: CommonText(
-                                                      category?.status == '0'
-                                                          ? "Coming Soon"
-                                                          : "",
-                                                      fontSize:
-                                                          screenWidth * 0.02,
-                                                      color:
-                                                          AppColors.whiteColor,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        SizedBox(height: screenHeight * 0.01),
-                                        CommonText(
-                                          category?.title ?? 'N/A',
-                                          fontSize: screenHeight * 0.012,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.blackColor,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  );
+                              CommonViewAllButton(
+                                onTap: () {
+                                  BottomNavController.to.changeIndex(1);
                                 },
                               ),
-                              Divider(
-                                color: AppColors.primaryColor,
-                                thickness: 1.5,
-                              ),
-                              SizedBox(height: screenHeight * 0.01),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12.0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    CommonText(
-                                      "Top Brands",
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: screenHeight * 0.020,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    CommonViewAllButton(
-                                      onTap: () {
-                                        Get.toNamed('/sell_brand');
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.02),
-                              SizedBox(
-                                height: screenHeight * 0.08,
-                                child: ListView.separated(
-                                  itemCount: brands.length >= 3
-                                      ? 3
-                                      : brands.length,
-                                  scrollDirection: Axis.horizontal,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: screenWidth * 0.02,
-                                  ),
-                                  physics: const BouncingScrollPhysics(),
-                                  itemBuilder: (context, index) {
-                                    final brand = brands[index];
-                                    return brandContainer(
-                                      screenWidth,
-                                      screenHeight,
-                                      brand,
-                                    );
-                                  },
-                                  separatorBuilder: (_, __) =>
-                                      SizedBox(width: screenWidth * 0.02),
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.02),
-                              SizedBox(
-                                height: screenHeight * 0.08,
-                                child: ListView.separated(
-                                  itemCount: reversedBrands.length >= 3
-                                      ? 3
-                                      : reversedBrands.length,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: screenWidth * 0.02,
-                                  ),
-                                  scrollDirection: Axis.horizontal,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemBuilder: (context, index) {
-                                    final brand = reversedBrands[index];
-                                    return brandContainer(
-                                      screenWidth,
-                                      screenHeight,
-                                      brand,
-                                    );
-                                  },
-                                  separatorBuilder: (_, __) =>
-                                      SizedBox(width: screenWidth * 0.02),
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.02),
                             ],
                           ),
                         ),
-                      ),
+                        SizedBox(height: screenHeight * 0.01),
+                        GridView.builder(
+                          physics: const BouncingScrollPhysics(),
+                          shrinkWrap: true,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: screenWidth * 0.04,
+                          ),
+                          itemCount: 6,
+                          gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 20,
+                            childAspectRatio: 0.65,
+                          ),
+                          itemBuilder: (context, index) {
+                            var category = HomeController
+                                .to
+                                .allCategoriesResponseModel
+                                .data?[index];
+                            return GestureDetector(
+                              onTap: () {
+                                SellGadgetsController.to.fromCat.value =
+                                true;
+                                SellGadgetsController
+                                    .to
+                                    .selectedCategoryId
+                                    .value =
+                                    category?.id ?? 0;
+                                SellGadgetsController.to.getBrand();
+                                Get.toNamed('/sell_brand');
+                              },
+                              child: Column(
+                                mainAxisAlignment:
+                                MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: category?.status == '0'
+                                          ? AppColors.textGrey.withAlpha(
+                                        70,
+                                      )
+                                          : AppColors.whiteColor,
+                                      borderRadius: BorderRadius.circular(
+                                        14,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          offset: const Offset(0, 4),
+                                          blurRadius: 12,
+                                          spreadRadius: 0,
+                                          color: Colors.black.withOpacity(
+                                            0.1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Padding(
+                                          padding: EdgeInsets.only(
+                                            top: 25.0,
+                                          ),
+                                          child: CustomNetworkImage(
+                                            imageUrl:
+                                            category?.appImage ?? '',
+                                            height: screenHeight * 0.08,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          height: screenHeight * 0.01,
+                                        ),
+                                        Align(
+                                          alignment:
+                                          Alignment.bottomRight,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color:
+                                              category?.status == '0'
+                                                  ? AppColors.blackColor
+                                                  : AppColors.whiteColor,
+                                              borderRadius:
+                                              category?.status == '0'
+                                                  ? const BorderRadius.only(
+                                                bottomRight:
+                                                Radius.circular(
+                                                  8.0,
+                                                ),
+                                                bottomLeft:
+                                                Radius.circular(
+                                                  8.0,
+                                                ),
+                                              )
+                                                  : BorderRadius.circular(
+                                                14.0,
+                                              ),
+                                            ),
+                                            child: Padding(
+                                              padding: EdgeInsets.all(
+                                                category?.status == '0'
+                                                    ? 4.0
+                                                    : 0,
+                                              ),
+                                              child: CommonText(
+                                                category?.status == '0'
+                                                    ? "Coming Soon"
+                                                    : "",
+                                                fontSize:
+                                                screenWidth * 0.02,
+                                                color:
+                                                AppColors.whiteColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: screenHeight * 0.01),
+                                  CommonText(
+                                    category?.title ?? 'N/A',
+                                    fontSize: screenHeight * 0.012,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.blackColor,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        Divider(
+                          color: AppColors.primaryColor,
+                          thickness: 1.5,
+                        ),
+                        SizedBox(height: screenHeight * 0.01),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
+                            children: [
+                              CommonText(
+                                "Top Brands",
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontSize: screenHeight * 0.020,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              CommonViewAllButton(
+                                onTap: () {
+                                  Get.toNamed('/sell_brand');
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.02),
+                        SizedBox(
+                          height: screenHeight * 0.08,
+                          child: ListView.separated(
+                            itemCount: brands.length >= 3
+                                ? 3
+                                : brands.length,
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth * 0.02,
+                            ),
+                            physics: const BouncingScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final brand = brands[index];
+                              return brandContainer(
+                                screenWidth,
+                                screenHeight,
+                                brand,
+                              );
+                            },
+                            separatorBuilder: (_, __) =>
+                                SizedBox(width: screenWidth * 0.02),
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.02),
+                        SizedBox(
+                          height: screenHeight * 0.08,
+                          child: ListView.separated(
+                            itemCount: reversedBrands.length >= 3
+                                ? 3
+                                : reversedBrands.length,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth * 0.02,
+                            ),
+                            scrollDirection: Axis.horizontal,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final brand = reversedBrands[index];
+                              return brandContainer(
+                                screenWidth,
+                                screenHeight,
+                                brand,
+                              );
+                            },
+                            separatorBuilder: (_, __) =>
+                                SizedBox(width: screenWidth * 0.02),
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.02),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -312,10 +403,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildFixedHeader(
-    BuildContext context,
-    double screenWidth,
-    double screenHeight,
-  ) {
+      BuildContext context,
+      double screenWidth,
+      double screenHeight,
+      ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -427,7 +518,7 @@ class HomeScreen extends StatelessWidget {
                           ).withOpacity(0.7),
                           child: CustomNetworkImage(
                             imageUrl:
-                                "https://oncash.in/media/customer-app/notification.png",
+                            "https://oncash.in/media/customer-app/notification.png",
                             height: 26,
                             width: 20,
                           ),
@@ -450,7 +541,7 @@ class HomeScreen extends StatelessWidget {
                       minWidth: 120,
                     ),
                     child: Obx(
-                      () => Text(
+                          () => Text(
                         HomeController.to.currentLocation.value,
                         style: const TextStyle(
                           color: Colors.black87,
@@ -561,10 +652,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget brandContainer(
-    double screenWidth,
-    double screenHeight,
-    BrandData data,
-  ) {
+      double screenWidth,
+      double screenHeight,
+      BrandData data,
+      ) {
     return GestureDetector(
       onTap: () {
         SellGadgetsController.to.fromCat.value = true;
@@ -614,80 +705,6 @@ Widget? _bottomNavBar() {
   );
 }
 
-// class UpdateService {
-//   static Future<bool> checkForRequiredUpdate(BuildContext context) async {
-//     final remoteConfig = FirebaseRemoteConfig.instance;
-//     final requiredVersionStr = remoteConfig.getString('required_version').trim();
-//
-//     if (requiredVersionStr.isEmpty || requiredVersionStr == '0.0.0') {
-//       return false; // no force update
-//     }
-//
-//     try {
-//       final packageInfo = await PackageInfo.fromPlatform();
-//       final currentVersion = Version.parse(packageInfo.version); // pub_semver
-//       final requiredVersion = Version.parse(requiredVersionStr);
-//
-//       if (currentVersion < requiredVersion) {
-//         _showForceUpdateDialog(context);
-//         return true;
-//       }
-//     } catch (e) {
-//       debugPrint("Version compare error: $e");
-//     }
-//
-//     return false;
-//   }
-//
-//   static void _showForceUpdateDialog(BuildContext context) {
-//     final remoteConfig = FirebaseRemoteConfig.instance;
-//     final title = remoteConfig.getString('update_title');
-//     final message = remoteConfig.getString('update_message');
-//
-//     showDialog(
-//       context: context,
-//       barrierDismissible: false, // ← key point: non-dismissible
-//       builder: (BuildContext dialogContext) {
-//         return WillPopScope(
-//           onWillPop: () async => false, // prevent back button dismiss
-//           child: AlertDialog(
-//             title: Text(title.isNotEmpty ? title : 'Update Required'),
-//             content: Text(message.isNotEmpty
-//                 ? message
-//                 : 'A new version is required.\nPlease update to continue.'),
-//             actions: [
-//               TextButton(
-//                 onPressed: () async {
-//                   // Open Play Store / App Store
-//                   const playStoreUrl = 'https://play.google.com/apps/internaltest/4701516813684692185';
-//                   const appStoreUrl = 'https://apps.apple.com/app/idYOUR_APP_ID';
-//
-//                   final url = Uri.parse(
-//                     Theme.of(context).platform == TargetPlatform.iOS
-//                         ? appStoreUrl
-//                         : playStoreUrl,
-//                   );
-//
-//                   if (await canLaunchUrl(url)) {
-//                     await launchUrl(url, mode: LaunchMode.externalApplication);
-//                   } else {
-//                     // Fallback
-//                     ScaffoldMessenger.of(context).showSnackBar(
-//                       const SnackBar(content: Text('Could not open store')),
-//                     );
-//                   }
-//                 },
-//                 child: const Text('Update Now', style: TextStyle(fontWeight: FontWeight.bold)),
-//               ),
-//             ],
-//             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-//           ),
-//         );
-//       },
-//     );
-//   }
-// }
-
 class HomeScreenTablet extends StatelessWidget {
   const HomeScreenTablet({super.key});
 
@@ -705,10 +722,7 @@ class HomeScreenTablet extends StatelessWidget {
         bottomNavigationBar: _bottomNavBar(),
         body: Column(
           children: [
-            // Fixed header (adjusted slightly for larger screens)
             _buildFixedHeader(context, screenWidth, screenHeight),
-
-            // Scrollable content
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primaryColor,
@@ -721,260 +735,257 @@ class HomeScreenTablet extends StatelessWidget {
                 child: HomeController.to.isLoading.value
                     ? const CommonLoader()
                     : SingleChildScrollView(
-                        child: Padding(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0,
+                      vertical: 10.0,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(height: screenHeight * 0.01),
+                        Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20.0,
-                            vertical: 10.0,
+                            horizontal: 12.0,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                          child: Row(
+                            mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
                             children: [
-                              SizedBox(height: screenHeight * 0.01),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12.0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    CommonText(
-                                      "Select your Category",
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: screenHeight * 0.020,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    CommonViewAllButton(
-                                      onTap: () {
-                                        BottomNavController.to.changeIndex(1);
-                                      },
-                                    ),
-                                  ],
+                              CommonText(
+                                "Select your Category",
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontSize: screenHeight * 0.020,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              SizedBox(height: screenHeight * 0.01),
-                              GridView.builder(
-                                physics: const NeverScrollableScrollPhysics(),
-                                shrinkWrap: true,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: screenWidth * 0.02,
-                                ),
-                                itemCount: 6,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 3,
-                                      mainAxisSpacing: 20,
-                                      crossAxisSpacing: 20,
-                                      childAspectRatio: 0.85,
-                                    ),
-                                itemBuilder: (context, index) {
-                                  var category = HomeController
-                                      .to
-                                      .allCategoriesResponseModel
-                                      .data?[index];
-                                  return GestureDetector(
-                                    onTap: () {
-                                      SellGadgetsController.to.fromCat.value =
-                                          true;
-                                      SellGadgetsController
-                                              .to
-                                              .selectedCategoryId
-                                              .value =
-                                          category?.id ?? 0;
-                                      SellGadgetsController.to.getBrand();
-                                      Get.toNamed('/sell_brand');
-                                    },
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            color: category?.status == '0'
-                                                ? AppColors.textGrey.withAlpha(
-                                                    70,
-                                                  )
-                                                : AppColors.whiteColor,
-                                            borderRadius: BorderRadius.circular(
-                                              20,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                offset: const Offset(0, 4),
-                                                blurRadius: 15,
-                                                spreadRadius: 0,
-                                                color: Colors.black.withOpacity(
-                                                  0.15,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                  top: 30.0,
-                                                ),
-                                                child: CustomNetworkImage(
-                                                  // opacity: category?.status == '0' ? AlwaysStoppedAnimation(0.3) : AlwaysStoppedAnimation(1.0),
-                                                  height: screenHeight * 0.08,
-                                                  fit: BoxFit.cover,
-                                                  imageUrl:
-                                                      category?.appImage ?? '',
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                height: screenHeight * 0.015,
-                                              ),
-                                              Align(
-                                                alignment:
-                                                    Alignment.bottomRight,
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        category?.status == '0'
-                                                        ? AppColors.blackColor
-                                                        : AppColors.whiteColor,
-                                                    borderRadius:
-                                                        category?.status == '0'
-                                                        ? const BorderRadius.only(
-                                                            bottomRight:
-                                                                Radius.circular(
-                                                                  12.0,
-                                                                ),
-                                                            bottomLeft:
-                                                                Radius.circular(
-                                                                  12.0,
-                                                                ),
-                                                          )
-                                                        : BorderRadius.circular(
-                                                            20.0,
-                                                          ),
-                                                  ),
-                                                  child: Padding(
-                                                    padding: EdgeInsets.all(
-                                                      category?.status == '0'
-                                                          ? 6.0
-                                                          : 0,
-                                                    ),
-                                                    child: CommonText(
-                                                      category?.status == '0'
-                                                          ? "Coming Soon"
-                                                          : "",
-                                                      fontSize:
-                                                          screenWidth * 0.028,
-                                                      color:
-                                                          AppColors.whiteColor,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        SizedBox(height: screenHeight * 0.015),
-                                        CommonText(
-                                          category?.title ?? 'N/A',
-                                          fontSize: screenHeight * 0.018,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.blackColor,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  );
+                              CommonViewAllButton(
+                                onTap: () {
+                                  BottomNavController.to.changeIndex(1);
                                 },
                               ),
-                              Divider(
-                                color: AppColors.primaryColor,
-                                thickness: 2.0,
-                              ),
-                              SizedBox(height: screenHeight * 0.02),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12.0,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    CommonText(
-                                      "Top Brands",
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: screenHeight * 0.025,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    CommonViewAllButton(
-                                      onTap: () {
-                                        Get.toNamed('/sell_brand');
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.03),
-                              // First row of brands (up to 6)
-                              SizedBox(
-                                height: screenHeight * 0.18,
-                                child: ListView.separated(
-                                  itemCount: brands.length >= 6
-                                      ? 6
-                                      : brands.length,
-                                  scrollDirection: Axis.horizontal,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: screenWidth * 0.05,
-                                  ),
-                                  physics: const BouncingScrollPhysics(),
-                                  itemBuilder: (context, index) {
-                                    final brand = brands[index];
-                                    return brandContainer(
-                                      screenWidth,
-                                      screenHeight,
-                                      brand,
-                                    );
-                                  },
-                                  separatorBuilder: (_, __) =>
-                                      SizedBox(width: screenWidth * 0.05),
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.04),
-                              // Second row of brands (up to 6 from reversed)
-                              SizedBox(
-                                height: screenHeight * 0.18,
-                                child: ListView.separated(
-                                  itemCount: reversedBrands.length >= 6
-                                      ? 6
-                                      : reversedBrands.length,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: screenWidth * 0.05,
-                                  ),
-                                  scrollDirection: Axis.horizontal,
-                                  physics: const BouncingScrollPhysics(),
-                                  itemBuilder: (context, index) {
-                                    final brand = reversedBrands[index];
-                                    return brandContainer(
-                                      screenWidth,
-                                      screenHeight,
-                                      brand,
-                                    );
-                                  },
-                                  separatorBuilder: (_, __) =>
-                                      SizedBox(width: screenWidth * 0.05),
-                                ),
-                              ),
-                              SizedBox(height: screenHeight * 0.04),
                             ],
                           ),
                         ),
-                      ),
+                        SizedBox(height: screenHeight * 0.01),
+                        GridView.builder(
+                          physics: const NeverScrollableScrollPhysics(),
+                          shrinkWrap: true,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: screenWidth * 0.02,
+                          ),
+                          itemCount: 6,
+                          gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 20,
+                            crossAxisSpacing: 20,
+                            childAspectRatio: 0.85,
+                          ),
+                          itemBuilder: (context, index) {
+                            var category = HomeController
+                                .to
+                                .allCategoriesResponseModel
+                                .data?[index];
+                            return GestureDetector(
+                              onTap: () {
+                                SellGadgetsController.to.fromCat.value =
+                                true;
+                                SellGadgetsController
+                                    .to
+                                    .selectedCategoryId
+                                    .value =
+                                    category?.id ?? 0;
+                                SellGadgetsController.to.getBrand();
+                                Get.toNamed('/sell_brand');
+                              },
+                              child: Column(
+                                mainAxisAlignment:
+                                MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: category?.status == '0'
+                                          ? AppColors.textGrey.withAlpha(
+                                        70,
+                                      )
+                                          : AppColors.whiteColor,
+                                      borderRadius: BorderRadius.circular(
+                                        20,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          offset: const Offset(0, 4),
+                                          blurRadius: 15,
+                                          spreadRadius: 0,
+                                          color: Colors.black.withOpacity(
+                                            0.15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 30.0,
+                                          ),
+                                          child: CustomNetworkImage(
+                                            height: screenHeight * 0.08,
+                                            fit: BoxFit.cover,
+                                            imageUrl:
+                                            category?.appImage ?? '',
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          height: screenHeight * 0.015,
+                                        ),
+                                        Align(
+                                          alignment:
+                                          Alignment.bottomRight,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color:
+                                              category?.status == '0'
+                                                  ? AppColors.blackColor
+                                                  : AppColors.whiteColor,
+                                              borderRadius:
+                                              category?.status == '0'
+                                                  ? const BorderRadius.only(
+                                                bottomRight:
+                                                Radius.circular(
+                                                  12.0,
+                                                ),
+                                                bottomLeft:
+                                                Radius.circular(
+                                                  12.0,
+                                                ),
+                                              )
+                                                  : BorderRadius.circular(
+                                                20.0,
+                                              ),
+                                            ),
+                                            child: Padding(
+                                              padding: EdgeInsets.all(
+                                                category?.status == '0'
+                                                    ? 6.0
+                                                    : 0,
+                                              ),
+                                              child: CommonText(
+                                                category?.status == '0'
+                                                    ? "Coming Soon"
+                                                    : "",
+                                                fontSize:
+                                                screenWidth * 0.028,
+                                                color:
+                                                AppColors.whiteColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: screenHeight * 0.015),
+                                  CommonText(
+                                    category?.title ?? 'N/A',
+                                    fontSize: screenHeight * 0.018,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.blackColor,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                        Divider(
+                          color: AppColors.primaryColor,
+                          thickness: 2.0,
+                        ),
+                        SizedBox(height: screenHeight * 0.02),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
+                            children: [
+                              CommonText(
+                                "Top Brands",
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontSize: screenHeight * 0.025,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              CommonViewAllButton(
+                                onTap: () {
+                                  Get.toNamed('/sell_brand');
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.03),
+                        SizedBox(
+                          height: screenHeight * 0.18,
+                          child: ListView.separated(
+                            itemCount: brands.length >= 6
+                                ? 6
+                                : brands.length,
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth * 0.05,
+                            ),
+                            physics: const BouncingScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final brand = brands[index];
+                              return brandContainer(
+                                screenWidth,
+                                screenHeight,
+                                brand,
+                              );
+                            },
+                            separatorBuilder: (_, __) =>
+                                SizedBox(width: screenWidth * 0.05),
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.04),
+                        SizedBox(
+                          height: screenHeight * 0.18,
+                          child: ListView.separated(
+                            itemCount: reversedBrands.length >= 6
+                                ? 6
+                                : reversedBrands.length,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth * 0.05,
+                            ),
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final brand = reversedBrands[index];
+                              return brandContainer(
+                                screenWidth,
+                                screenHeight,
+                                brand,
+                              );
+                            },
+                            separatorBuilder: (_, __) =>
+                                SizedBox(width: screenWidth * 0.05),
+                          ),
+                        ),
+                        SizedBox(height: screenHeight * 0.04),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -984,10 +995,10 @@ class HomeScreenTablet extends StatelessWidget {
   }
 
   Widget _buildFixedHeader(
-    BuildContext context,
-    double screenWidth,
-    double screenHeight,
-  ) {
+      BuildContext context,
+      double screenWidth,
+      double screenHeight,
+      ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -1099,7 +1110,7 @@ class HomeScreenTablet extends StatelessWidget {
                           ).withOpacity(0.7),
                           child: CustomNetworkImage(
                             imageUrl:
-                                "https://oncash.in/media/customer-app/notification.png",
+                            "https://oncash.in/media/customer-app/notification.png",
                             width: 15,
                           ),
                         ),
@@ -1118,7 +1129,7 @@ class HomeScreenTablet extends StatelessWidget {
                     ),
                     constraints: BoxConstraints(maxWidth: screenWidth * 0.5),
                     child: Obx(
-                      () => Text(
+                          () => Text(
                         HomeController.to.currentLocation.value,
                         style: const TextStyle(
                           color: Colors.black87,
@@ -1232,10 +1243,10 @@ class HomeScreenTablet extends StatelessWidget {
   }
 
   Widget brandContainer(
-    double screenWidth,
-    double screenHeight,
-    BrandData data,
-  ) {
+      double screenWidth,
+      double screenHeight,
+      BrandData data,
+      ) {
     return GestureDetector(
       onTap: () {
         SellGadgetsController.to.fromCat.value = true;

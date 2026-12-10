@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:oncash_customer/screens/home_screens/controllers/home_controller.dart';
-import 'package:oncash_customer/utils/colors.dart'; // assuming you're using GetX
+import 'package:oncash_customer/utils/colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
