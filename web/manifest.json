@@ -1,6 +1,6 @@
 {
-    "name": "oncash_customer",
-    "short_name": "oncash_customer",
+    "name": "counter_app",
+    "short_name": "counter_app",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
