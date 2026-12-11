@@ -124,3 +124,8 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Local patched copy: otp_autofill 4.1.0 does not compile against Android API 36
+dependency_overrides:
+  otp_autofill:
+    path: packages/otp_autofill
